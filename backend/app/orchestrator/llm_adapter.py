@@ -141,6 +141,17 @@ class OfflineDeterministicClinicalProvider(BaseLLMProvider):
             sections.append(
                 f"### 2. 专科风险评估（MCP 协议外部工具调用结果）\n- {mcp_cvd['summary']}"
             )
+        mcp_egfr = evidence.get("egfr_ckd_calculator") or {}
+        if mcp_egfr and mcp_egfr.get("summary"):
+            sections.append(
+                f"### 肾功能 CKD-EPI 评估（独立进程 FastMCP 工具）\n- {mcp_egfr['summary']}"
+            )
+        mcp_dash = evidence.get("dash_sodium_budget_planner") or {}
+        if mcp_dash and mcp_dash.get("summary"):
+            tips = "\n".join(f"  - {t}" for t in (mcp_dash.get("meal_plan_tips") or []))
+            sections.append(
+                f"### 高血压 DASH 限盐膳食预算（独立进程 FastMCP 工具）\n- {mcp_dash['summary']}\n{tips}"
+            )
 
         if med_warnings or side_matches:
             med_sec = ["### 用药安全与相互作用核查结果"]
@@ -239,6 +250,8 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
             "profile": (evidence.get("ehr_vitals_query") or {}).get("profile"),
             "trend_summary": (evidence.get("vitals_trend_analyzer") or {}),
             "mcp_cvd_risk": (evidence.get("bmi_cvd_risk_calculator") or {}),
+            "mcp_egfr_ckd": (evidence.get("egfr_ckd_calculator") or {}),
+            "mcp_dash_sodium": (evidence.get("dash_sodium_budget_planner") or {}),
             "guideline_hits": (evidence.get("clinical_guideline_rag") or {}).get("hits", []),
             "coverage_gap": (evidence.get("clinical_guideline_rag") or {}).get("coverage_gap", False),
             "medication_check": (evidence.get("medication_interaction_checker") or {}),

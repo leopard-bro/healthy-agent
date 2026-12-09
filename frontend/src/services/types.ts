@@ -58,6 +58,8 @@ export interface ChatMessageItem {
   clarification_options?: string[];
   citations?: string[];
   engine_mode?: string;
+  interrupted?: boolean;
+  interrupt_type?: string | null;
   total_latency_ms?: number;
   created_at?: string;
 }
@@ -117,6 +119,11 @@ export interface ExecutionTraceDetail {
     citation_count?: number;
     disclaimer_appended?: boolean;
     engine_mode?: string;
+    hitl_interrupted?: boolean;
+    interrupt_type?: string | null;
+    hitl_resumed_from?: string | null;
+    planner_mode?: string;
+    ttft_ms?: number;
   };
   total_latency_ms: number;
   created_at?: string;
@@ -139,11 +146,18 @@ export interface ToolMetadata {
 export interface HealthProbeInfo {
   status: string;
   orchestrator: string;
+  checkpointer?: {
+    backend: string;
+    cached_threads: number;
+    persisted_threads: number;
+    interrupted_threads: number;
+  };
   llm_mode: string;
   middleware: {
     database: string;
     cache: string;
     vector_store: string;
+    embedding_model?: string;
     vector_docs: number;
     mcp_enabled: boolean;
   };

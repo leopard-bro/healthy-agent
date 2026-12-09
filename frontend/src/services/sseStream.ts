@@ -7,7 +7,12 @@ export interface SSEEvent {
 }
 
 export async function streamChatTurn(
-  payload: { patient_id: string; session_id?: string | null; message: string },
+  payload: {
+    patient_id: string;
+    session_id?: string | null;
+    message: string;
+    hitl_confirm_high_risk?: boolean;
+  },
   onEvent: (evt: SSEEvent) => void
 ): Promise<void> {
   const token = getStoredToken();

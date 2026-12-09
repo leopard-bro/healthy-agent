@@ -281,3 +281,225 @@ def test_uc07_dynamic_tool_toggle_and_sandbox_retry_degradation(client: TestClie
     )
     assert res.status == "degraded"
     assert res.retries == 2
+
+
+# ==================== P1 Engineering Upgrades Verification Suite ====================
+
+
+def test_p1_pii_contextual_ner_and_clinical_whitelist():
+    """Verify Layer-2 Chinese contextual NER masks unstructured PII while Clinical Whitelist enforces 0% FP."""
+    raw = (
+        "我叫张建国，我老伴王淑兰每天帮我量血压，主治医生李明远在武汉同济医院心内科，"
+        "联系人赵大伟，住院号ZY20260089，座机027-87654321，高明医生说下周去湖北省人民医院内分泌科复查。"
+    )
+    res = pii_sanitizer.sanitize(raw, known_names=["张建国"])
+    assert not res.fail_closed_triggered
+    for secret in (
+        "张建国",
+        "王淑兰",
+        "李明远",
+        "武汉同济医院心内科",
+        "赵大伟",
+        "ZY20260089",
+        "027-87654321",
+        "高明",
+        "湖北省人民医院内分泌科",
+    ):
+        assert secret not in res.sanitized_text, f"Failed to mask: {secret}"
+    assert {"PATIENT_NAME", "RELATIVE_NAME", "DOCTOR_NAME", "HOSPITAL_ORG", "MEDICAL_CARD", "PHONE"}.issubset(
+        set(res.entities)
+    )
+
+    # Safe salutation restore must restore PATIENT_NAME only, never relative/doctor/hospital
+    restored = pii_sanitizer.restore_safe_salutation(
+        "您好 [PATIENT_NAME_1]，家属 [RELATIVE_NAME_1]、医生 [DOCTOR_NAME_1] 及 [HOSPITAL_ORG_1] 均已受保护。",
+        res.mapping,
+    )
+    assert "张建国" in restored
+    for leak in ("王淑兰", "李明远", "武汉同济医院"):
+        assert leak not in restored
+
+    # Clinical Whitelist Anti-False-Positive Guard (e.g., surname '高' inside '高血压/高血脂/高尿酸')
+    clean_clinical = (
+        "我老伴高血压十年，高血脂高尿酸，每天吃二甲双胍和氨氯地平，"
+        "今天测血压148/92mmHg，空腹血糖6.8mmol/L，肌酐96umol/L，请问三甲医院挂什么科？"
+    )
+    res_fp = pii_sanitizer.sanitize(clean_clinical, known_names=[])
+    assert res_fp.masked_count == 0, f"Unexpected false positives: {res_fp.mapping}"
+    assert res_fp.sanitized_text == clean_clinical
+
+
+def test_p1_langgraph_checkpointer_hitl_clarify_resume_after_restart(client: TestClient):
+    """Verify real LangGraph interrupt() suspends to SQLAlchemy DB, survives full RAM wipe, and resumes cleanly."""
+    from app.orchestrator.core import orchestrator_core
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    # 1. Trigger clarification interrupt()
+    r1 = client.post("/api/chat/turn", json={"patient_id": "p001", "message": "我最近不太舒服"}, headers=headers)
+    assert r1.status_code == 200
+    final1 = r1.json()["final"]
+    sid = final1["session_id"]
+    assert final1["interrupted"] is True
+    assert final1["interrupt_type"] == "clarification"
+    assert len(final1["clarification_options"]) >= 3
+
+    # 2. Inspect checkpoint status BEFORE restart simulation
+    ck1 = client.get(f"/api/chat/sessions/{sid}/checkpoint", headers=headers).json()
+    assert ck1["is_interrupted"] is True
+    assert "clarify_hitl" in ck1["next_nodes"]
+
+    # 3. Simulate full backend crash & restart by wiping in-memory checkpointer cache
+    orchestrator_core.checkpointer.clear_memory_cache_for_test()
+
+    # 4. Verify checkpoint hydrates cleanly from SQLAlchemy persistence layer
+    ck2 = client.get(f"/api/chat/sessions/{sid}/checkpoint", headers=headers).json()
+    assert ck2["is_interrupted"] is True
+    assert "clarify_hitl" in ck2["next_nodes"]
+
+    # 5. Resume via explicit HITL endpoint -> Command(resume=...)
+    r2 = client.post(
+        "/api/chat/resume",
+        json={
+            "patient_id": "p001",
+            "session_id": sid,
+            "resume_value": "结合我近14天的血压和睡眠数据，分析最近早晨头晕的原因",
+        },
+        headers=headers,
+    )
+    assert r2.status_code == 200
+    final2 = r2.json()["final"]
+    assert final2["interrupted"] is False
+    assert "免责声明" in final2["content"]
+    assert len(final2["citations"]) >= 1
+
+    tr = client.get(f"/api/traces/{final2['trace_id']}", headers=headers).json()
+    assert tr["reflection"].get("hitl_resumed_from") == "clarification"
+    called = {tc["tool_name"] for tc in tr["tool_calls"]}
+    assert {"ehr_vitals_query", "vitals_trend_analyzer", "clinical_guideline_rag"}.issubset(called)
+
+    # 6. Thread is no longer interrupted after completion
+    ck3 = client.get(f"/api/chat/sessions/{sid}/checkpoint", headers=headers).json()
+    assert ck3["is_interrupted"] is False
+
+
+def test_p1_langgraph_hitl_high_risk_med_confirm_and_abort(client: TestClient):
+    """Verify mid-graph high-risk medication HITL interrupt() supports both confirm-resume and safety-abort paths."""
+    from app.orchestrator.core import orchestrator_core
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    # Path A: Pause mid-graph after Stage 1 medication checker -> survive restart -> confirm & proceed
+    r1 = client.post(
+        "/api/chat/turn",
+        json={
+            "patient_id": "p001",
+            "message": "我今天牙疼可以吃一颗布洛芬止痛吗？还能喝西柚汁吗？",
+            "hitl_confirm_high_risk": True,
+        },
+        headers=headers,
+    )
+    assert r1.status_code == 200
+    f1 = r1.json()["final"]
+    sid_a = f1["session_id"]
+    assert f1["interrupted"] is True
+    assert f1["interrupt_type"] == "high_risk_med_confirm"
+    assert "高危用药" in f1["content"]
+
+    orchestrator_core.checkpointer.clear_memory_cache_for_test()
+    r2 = client.post(
+        "/api/chat/resume",
+        json={
+            "patient_id": "p001",
+            "session_id": sid_a,
+            "resume_value": "我已知晓上述用药风险，继续生成完整循证建议",
+        },
+        headers=headers,
+    )
+    assert r2.status_code == 200
+    f2 = r2.json()["final"]
+    assert f2["interrupted"] is False
+    assert "布洛芬" in f2["content"]
+    tr_a = client.get(f"/api/traces/{f2['trace_id']}", headers=headers).json()
+    assert tr_a["reflection"].get("hitl_resumed_from") == "high_risk_med_confirm"
+
+    # Path B: Pause mid-graph -> user chooses safety abort
+    r3 = client.post(
+        "/api/chat/turn",
+        json={
+            "patient_id": "p001",
+            "message": "我吃降压药期间能吃布洛芬吗？",
+            "hitl_confirm_high_risk": True,
+        },
+        headers=headers,
+    )
+    assert r3.status_code == 200
+    sid_b = r3.json()["final"]["session_id"]
+    assert r3.json()["final"]["interrupted"] is True
+
+    r4 = client.post(
+        "/api/chat/resume",
+        json={
+            "patient_id": "p001",
+            "session_id": sid_b,
+            "resume_value": "终止本次用药咨询，仅查看安全就医提醒",
+        },
+        headers=headers,
+    )
+    assert r4.status_code == 200
+    f4 = r4.json()["final"]
+    assert f4["engine_mode"] == "hitl_safety_abort"
+    assert "终止" in f4["content"]
+
+
+def test_p1_standalone_fastmcp_stdio_cross_process(client: TestClient):
+    """Verify genuine cross-process FastMCP server discovery & execution via official mcp.client.stdio."""
+    import os
+
+    a_tok = _login(client, "admin", "admin123")
+    headers = {"Authorization": f"Bearer {a_tok}"}
+
+    # 1. Discover all 3 tools from external process mcp-server/clinical_mcp_server.py via Stdio transport
+    r_disc = client.post(
+        "/api/tools/register-mcp",
+        json={"mcp_server_url": "stdio://clinical_mcp_server.py", "transport": "stdio"},
+        headers=headers,
+    )
+    assert r_disc.status_code == 200, r_disc.text
+    body = r_disc.json()
+    assert body["transport"] == "stdio"
+    assert {"bmi_cvd_risk_calculator", "egfr_ckd_calculator", "dash_sodium_budget_planner"}.issubset(
+        set(body["discovered_tools"])
+    )
+
+    # 2. Execute live LangGraph turn invoking cross-process eGFR CKD-EPI 2021 tool
+    r_chat = client.post(
+        "/api/chat/turn",
+        json={"patient_id": "p002", "message": "我最近查血肌酐 118 umol/L，请评估我的 eGFR 肾功能分期和二甲双胍用药安全"},
+        headers=headers,
+    )
+    assert r_chat.status_code == 200
+    final = r_chat.json()["final"]
+    assert "eGFR" in final["content"]
+    tr = client.get(f"/api/traces/{final['trace_id']}", headers=headers).json()
+    egfr_calls = [tc for tc in tr["tool_calls"] if tc["tool_name"] == "egfr_ckd_calculator"]
+    assert len(egfr_calls) == 1
+    assert egfr_calls[0]["status"] == "success"
+    preview = egfr_calls[0]["data_preview"]
+    assert preview.get("mcp_transport") == "stdio_subprocess"
+    assert preview.get("server_pid") is not None and preview["server_pid"] != os.getpid()
+
+    # 3. Execute live turn invoking cross-process DASH sodium budget planner
+    r_dash = client.post(
+        "/api/chat/turn",
+        json={"patient_id": "p001", "message": "请帮我制定高血压 DASH 限盐每日预算方案"},
+        headers=headers,
+    )
+    assert r_dash.status_code == 200
+    tr_d = client.get(f"/api/traces/{r_dash.json()['final']['trace_id']}", headers=headers).json()
+    dash_calls = [tc for tc in tr_d["tool_calls"] if tc["tool_name"] == "dash_sodium_budget_planner"]
+    assert len(dash_calls) == 1
+    assert dash_calls[0]["status"] == "success"
+

@@ -69,9 +69,13 @@ export const TraceInspector: React.FC<Props> = ({ trace, liveStageLabel, isStrea
                 <span className="inline-flex items-center gap-1 rounded bg-[#1B365D]/10 px-1.5 py-0.5 font-semibold text-[#1B365D]">
                   <Cpu className="h-3 w-3" />
                   {trace.engine_mode === "llm_openai_compatible"
-                    ? "云端 LLM"
+                    ? "LLM 循证引擎"
                     : trace.engine_mode === "clarifier_direct"
-                    ? "追问澄清"
+                    ? "HITL 澄清断点"
+                    : trace.engine_mode === "hitl_interrupt_paused"
+                    ? "HITL 高危断点挂起"
+                    : trace.engine_mode === "hitl_safety_abort"
+                    ? "HITL 人工安全终止"
                     : "本地离线确定性引擎"}
                 </span>
               </div>
@@ -252,6 +256,20 @@ export const TraceInspector: React.FC<Props> = ({ trace, liveStageLabel, isStrea
                     临床辅助免责声明：{trace.reflection.disclaimer_appended ? "已强制附加" : "已包含"} · 护栏改写次数：
                     {trace.reflection.guardrail_rewrites ?? 0}
                   </div>
+                  {(trace.reflection.hitl_interrupted || trace.reflection.hitl_resumed_from) && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {trace.reflection.hitl_interrupted && (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
+                          Checkpointer 断点挂起: {trace.reflection.interrupt_type}
+                        </span>
+                      )}
+                      {trace.reflection.hitl_resumed_from && (
+                        <span className="rounded bg-teal-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal-900">
+                          HITL 断点已原地恢复: {trace.reflection.hitl_resumed_from}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

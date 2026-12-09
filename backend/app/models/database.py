@@ -5,6 +5,7 @@ import logging
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
@@ -18,7 +19,12 @@ class Base(DeclarativeBase):
 def _build_engine():
     target_url = settings.database_url
     if target_url.startswith("sqlite"):
-        eng = create_engine(target_url, connect_args={"check_same_thread": False}, future=True)
+        eng = create_engine(
+            target_url,
+            connect_args={"check_same_thread": False, "timeout": 15.0},
+            poolclass=NullPool,
+            future=True,
+        )
         _attach_sqlite_pragmas(eng)
         return eng, "sqlite"
 
@@ -27,8 +33,8 @@ def _build_engine():
         eng = create_engine(
             target_url,
             pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
+            pool_size=30,
+            max_overflow=40,
             connect_args={"connect_timeout": 2},
             future=True,
         )
@@ -44,7 +50,8 @@ def _build_engine():
         )
         eng = create_engine(
             settings.fallback_sqlite_url,
-            connect_args={"check_same_thread": False},
+            connect_args={"check_same_thread": False, "timeout": 15.0},
+            poolclass=NullPool,
             future=True,
         )
         _attach_sqlite_pragmas(eng)
@@ -56,6 +63,8 @@ def _attach_sqlite_pragmas(eng):
     def _set_sqlite_pragma(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL;")
+        cursor.execute("PRAGMA synchronous=NORMAL;")
+        cursor.execute("PRAGMA busy_timeout=15000;")
         cursor.execute("PRAGMA foreign_keys=ON;")
         cursor.close()
 

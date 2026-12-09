@@ -30,6 +30,14 @@ services:
       timeout: 3s
       retries: 10
 
+  mcp-server:
+    build:
+      context: ./mcp-server
+      dockerfile: Dockerfile
+    container_name: opencha-clinical-mcp
+    ports:
+      - "8010:8010"
+
   backend:
     build:
       context: ./backend
@@ -40,10 +48,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mcp-server:
+        condition: service_started
     environment:
       OPENCHA_DATABASE_URL: postgresql+psycopg2://opencha:opencha_secure_2026@postgres:5432/opencha
       OPENCHA_REDIS_URL: redis://redis:6379/0
       OPENCHA_CHROMA_DIR: /app/chroma_data
+      OPENCHA_MCP_SERVER_URL: http://mcp-server:8010/mcp
       OPENCHA_DEV_FALLBACK: "false"
       OPENCHA_LLM_MODE: ${OPENCHA_LLM_MODE:-auto}
       OPENCHA_LLM_BASE_URL: ${OPENCHA_LLM_BASE_URL:-https://api.deepseek.com/v1}

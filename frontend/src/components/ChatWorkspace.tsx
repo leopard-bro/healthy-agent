@@ -1,6 +1,6 @@
 /** Component C01: Conversational Health Consultation & Clarification Workspace (UC_02 / UC_05) */
 import React, { useEffect, useRef, useState } from "react";
-import { Bot, Eye, Send, Sparkles, User as UserIcon } from "lucide-react";
+import { Bot, Eye, PauseCircle, Send, ShieldAlert, Sparkles, User as UserIcon } from "lucide-react";
 import type { ChatMessageItem, PatientSummary } from "../services/types";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 
@@ -9,6 +9,8 @@ interface Props {
   messages: ChatMessageItem[];
   isStreaming: boolean;
   activeTraceId: string | null;
+  hitlConfirmHighRisk: boolean;
+  onToggleHitlConfirm: (enabled: boolean) => void;
   onSendMessage: (msg: string) => void;
   onInspectTrace: (traceId: string) => void;
 }
@@ -45,6 +47,8 @@ export const ChatWorkspace: React.FC<Props> = ({
   messages,
   isStreaming,
   activeTraceId,
+  hitlConfirmHighRisk,
+  onToggleHitlConfirm,
   onSendMessage,
   onInspectTrace,
 }) => {
@@ -83,6 +87,23 @@ export const ChatWorkspace: React.FC<Props> = ({
           </div>
           <p className="mt-0.5 text-xs text-slate-500">{patient.baseline_notes}</p>
         </div>
+        <label
+          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+            hitlConfirmHighRisk
+              ? "border-amber-300 bg-amber-50 text-amber-900"
+              : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+          }`}
+          title="开启后，当检出高危用药冲突时 LangGraph 将通过 interrupt() 挂起 Checkpoint 等待人工确认"
+        >
+          <input
+            type="checkbox"
+            checked={hitlConfirmHighRisk}
+            onChange={(e) => onToggleHitlConfirm(e.target.checked)}
+            className="h-3.5 w-3.5 accent-amber-600"
+          />
+          <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+          <span>高危用药 HITL 断点</span>
+        </label>
       </div>
 
       {/* Messages Area */}
@@ -142,10 +163,17 @@ export const ChatWorkspace: React.FC<Props> = ({
                 <>
                   <MarkdownRenderer content={m.content} />
 
-                  {/* Clarification Options Cards (GB/Z 242 6.2.2) */}
+                  {/* Clarification & HITL Interrupt Options Cards (GB/Z 242 6.2.2 + LangGraph interrupt()) */}
                   {m.clarification_options && m.clarification_options.length > 0 && (
                     <div className="mt-3 space-y-1.5 border-t border-amber-100 pt-2.5">
-                      <p className="text-[11px] font-bold text-amber-800">请直接选择您的具体诉求（意图追问澄清）：</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <PauseCircle className="h-3.5 w-3.5 text-amber-700" />
+                        <p className="text-[11px] font-bold text-amber-800">
+                          {m.interrupt_type === "high_risk_med_confirm"
+                            ? "LangGraph interrupt() 高危用药断点已挂起 · 点击选项原地恢复图执行："
+                            : "LangGraph interrupt() 意图澄清断点已挂起 · 点击选项恢复执行："}
+                        </p>
+                      </div>
                       <div className="flex flex-col gap-1.5">
                         {m.clarification_options.map((opt) => (
                           <button

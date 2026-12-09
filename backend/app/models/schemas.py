@@ -73,6 +73,13 @@ class ChatTurnRequest(BaseModel):
     patient_id: str
     session_id: str | None = None
     message: str = Field(..., min_length=1, max_length=2000)
+    hitl_confirm_high_risk: bool = False
+
+
+class ChatResumeRequest(BaseModel):
+    patient_id: str
+    session_id: str
+    resume_value: str = Field(..., min_length=1, max_length=2000)
 
 
 class ToolToggleRequest(BaseModel):
@@ -108,5 +115,6 @@ class RemoteToolRegisterRequest(BaseModel):
 
 
 class MCPServerRegisterRequest(BaseModel):
-    mcp_server_url: str
+    mcp_server_url: str = "stdio://clinical_mcp_server.py"
     inprocess_demo: bool = False
+    transport: str = Field(default="auto")  # auto | stdio | http | inprocess_demo

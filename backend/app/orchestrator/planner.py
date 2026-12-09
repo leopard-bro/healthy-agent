@@ -39,9 +39,16 @@ class TaskDAGPlanner:
         if intent.selected_tools:
             chosen = {t for t in intent.selected_tools if t in enabled_tools}
             # Dependency closure: stage-2 analytical/report/MCP tools require EHR vitals first
-            if (chosen & {"vitals_trend_analyzer", "health_report_generator", "bmi_cvd_risk_calculator"}) and (
-                "ehr_vitals_query" in enabled_tools
-            ):
+            if (
+                chosen
+                & {
+                    "vitals_trend_analyzer",
+                    "health_report_generator",
+                    "bmi_cvd_risk_calculator",
+                    "egfr_ckd_calculator",
+                    "dash_sodium_budget_planner",
+                }
+            ) and ("ehr_vitals_query" in enabled_tools):
                 chosen.add("ehr_vitals_query")
             if "health_report_generator" in chosen and "vitals_trend_analyzer" in enabled_tools:
                 chosen.add("vitals_trend_analyzer")
@@ -85,6 +92,18 @@ class TaskDAGPlanner:
             "bmi_cvd_risk_calculator" in intent.selected_tools or "专科风险(MCP)" in intent.skill_groups
         ):
             stage2_tasks.append({"tool": "bmi_cvd_risk_calculator", "params": {}})
+
+        if "egfr_ckd_calculator" in chosen and (
+            "egfr_ckd_calculator" in intent.selected_tools
+            or any(k in sanitized_query for k in ("肌酐", "eGFR", "egfr", "肾功能", "CKD"))
+        ):
+            stage2_tasks.append({"tool": "egfr_ckd_calculator", "params": {}})
+
+        if "dash_sodium_budget_planner" in chosen and (
+            "dash_sodium_budget_planner" in intent.selected_tools
+            or any(k in sanitized_query for k in ("DASH", "dash", "限盐", "控钠", "食盐预算"))
+        ):
+            stage2_tasks.append({"tool": "dash_sodium_budget_planner", "params": {}})
 
         if "health_report_generator" in chosen and (
             "health_report_generator" in intent.selected_tools or intent.intent_type == "report_generation"

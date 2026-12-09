@@ -113,6 +113,28 @@ class IntentClarifier:
                 reasoning=f"识别为个性化健康报告生成意图（统计周期 {days} 天），编排两阶段多工具（含 MCP 风险评分）汇聚。",
             )
 
+        if any(k in effective_q for k in ("肌酐", "eGFR", "egfr", "肾功能", "肾小球", "慢性肾病", "CKD")):
+            return IntentAnalysis(
+                intent_type="vitals_analysis",
+                confidence=0.95,
+                days_window=days,
+                focus_categories=cats or ["糖尿病", "用药", "综合"],
+                skill_groups=["数据感知", "医学循证", "用药安全", "专科风险(MCP)"],
+                selected_tools=["ehr_vitals_query", "clinical_guideline_rag", "medication_interaction_checker", "egfr_ckd_calculator"],
+                reasoning="识别为肾功能 eGFR / CKD 分期与用药安全评估意图，调度独立进程 FastMCP eGFR 专科工具。",
+            )
+
+        if any(k in effective_q for k in ("DASH", "dash", "限盐", "控钠", "食盐预算", "每天吃多少盐")):
+            return IntentAnalysis(
+                intent_type="vitals_analysis",
+                confidence=0.94,
+                days_window=days,
+                focus_categories=cats or ["高血压", "综合"],
+                skill_groups=["数据感知", "本地计算", "医学循证", "专科风险(MCP)"],
+                selected_tools=["ehr_vitals_query", "vitals_trend_analyzer", "clinical_guideline_rag", "dash_sodium_budget_planner"],
+                reasoning="识别为高血压 DASH 限盐与钠钾膳食预算规划意图，调度独立进程 FastMCP 营养预算工具。",
+            )
+
         if any(k in effective_q for k in ("心血管", "风险评估", "10年", "十年", "mcp", "MCP", "BMI", "代谢风险")):
             return IntentAnalysis(
                 intent_type="vitals_analysis",
@@ -228,6 +250,8 @@ class IntentClarifier:
             "clinical_guideline_rag": "医学循证",
             "medication_interaction_checker": "用药安全",
             "bmi_cvd_risk_calculator": "专科风险(MCP)",
+            "egfr_ckd_calculator": "专科风险(MCP)",
+            "dash_sodium_budget_planner": "专科风险(MCP)",
             "health_report_generator": "报告合成",
         }
         groups: list[str] = []

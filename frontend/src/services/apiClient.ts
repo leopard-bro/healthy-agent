@@ -90,10 +90,10 @@ export const apiClient = {
       body: JSON.stringify({ enabled }),
     }),
 
-  registerMcpServer: (mcpServerUrl: string, inprocessDemo = false) =>
-    apiFetch<{ message: string; discovered_tools: string[] }>("/api/tools/register-mcp", {
+  registerMcpServer: (mcpServerUrl: string, inprocessDemo = false, transport = "auto") =>
+    apiFetch<{ message: string; discovered_tools: string[]; transport?: string }>("/api/tools/register-mcp", {
       method: "POST",
-      body: JSON.stringify({ mcp_server_url: mcpServerUrl, inprocess_demo: inprocessDemo }),
+      body: JSON.stringify({ mcp_server_url: mcpServerUrl, inprocess_demo: inprocessDemo, transport }),
     }),
 
   registerRemoteTool: (payload: {
@@ -107,6 +107,15 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  getCheckpointStatus: (sessionId: string) =>
+    apiFetch<{
+      thread_id: string;
+      is_interrupted: boolean;
+      next_nodes: string[];
+      interrupts: Record<string, unknown>[];
+      checkpoint_id: string | null;
+    }>(`/api/chat/sessions/${sessionId}/checkpoint`),
 
   listReports: (patientId: string) => apiFetch<HealthReportItem[]>(`/api/reports?patient_id=${patientId}`),
 

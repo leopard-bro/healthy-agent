@@ -11,6 +11,7 @@ from app.config import settings
 from app.memory.rag_engine import rag_engine
 from app.memory.redis_cache import cache_adapter
 from app.models.database import SessionLocal, active_db_backend, init_db
+from app.orchestrator.core import orchestrator_core
 from app.orchestrator.llm_adapter import llm_adapter
 from app.seed.seed_data import seed_all_if_empty
 from app.tools.plugins import register_builtin_plugins
@@ -26,6 +27,7 @@ async def lifespan(_app: FastAPI):
         seed_all_if_empty(db)
         tool_registry.sync_with_db(db)
         rag_engine.rebuild_index(db)
+        orchestrator_core.checkpointer.load_all_from_db()
     finally:
         db.close()
     yield
@@ -61,6 +63,7 @@ def health_probe():
         "service": settings.app_name,
         "version": settings.app_version,
         "orchestrator": "langgraph_stategraph",
+        "checkpointer": orchestrator_core.checkpointer.stats(),
         "llm_mode": llm_adapter.active_mode_label(),
         "llm_planner_enabled": settings.llm_planner_enabled,
         "middleware": {

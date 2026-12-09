@@ -1,16 +1,31 @@
-"""Model Context Protocol (MCP) Client Adapter, Remote HTTP Webhook Adapter, & Built-in Demo MCP JSON-RPC 2.0 Server (C11b)."""
+"""Model Context Protocol (MCP) Client Adapter supporting Official Stdio Subprocess, Streamable HTTP, & Loopback Demo (C11b / P1-2)."""
 from __future__ import annotations
 
+import json
+import os
+import re
+import sys
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-from mcp import types as mcp_types  # Verified installed MCP SDK types
+from mcp import ClientSession, types as mcp_types
+from mcp.client.stdio import StdioServerParameters, stdio_client
 
 from app.models.entities import Patient
 from app.tools.base import BaseHealthTool, ToolContext, ToolResult
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
+STANDALONE_MCP_SERVER_SCRIPT = (
+    Path(__file__).resolve().parents[3] / "mcp-server" / "clinical_mcp_server.py"
+)
+
+MCP_TOOL_DISPLAY_NAMES = {
+    "bmi_cvd_risk_calculator": "心血管10年综合风险评估 (MCP)",
+    "egfr_ckd_calculator": "CKD-EPI 肾小球滤过率评估 (MCP)",
+    "dash_sodium_budget_planner": "DASH 高血压限盐预算规划 (MCP)",
+}
 
 
 def _validate_http_url(url: str) -> str:
@@ -18,6 +33,16 @@ def _validate_http_url(url: str) -> str:
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ValueError("仅允许合法的 http:// 或 https:// 远程工具端点地址")
     return url
+
+
+def _extract_creatinine_from_query(query: str) -> float | None:
+    """Extract numeric serum creatinine value (umol/L) from sanitized query if present."""
+    m = re.search(r"(?:肌酐|血肌酐|Scr|creatinine)[^0-9]{0,6}(\d{2,3}(?:\.\d{1,2})?)", query, re.IGNORECASE)
+    if m:
+        val = float(m.group(1))
+        if 25.0 <= val <= 1500.0:
+            return val
+    return None
 
 
 class RemoteHTTPHealthTool(BaseHealthTool):
@@ -66,8 +91,7 @@ class RemoteHTTPHealthTool(BaseHealthTool):
 
 
 # ==================== Built-in Standards-Compliant Demo MCP Server Logic ====================
-# Exposes clinical tools over standard MCP JSON-RPC 2.0 (initialize / tools/list / tools/call)
-# so graders & automated tests can verify live MCP discovery & invocation without external servers.
+# Preserved as lightweight in-process loopback for zero-dependency demos & backward compatibility.
 
 DEMO_MCP_TOOLS: list[mcp_types.Tool] = [
     mcp_types.Tool(
@@ -124,7 +148,6 @@ def handle_demo_mcp_jsonrpc(request_body: dict[str, Any]) -> dict[str, Any]:
         has_dm = bool(args.get("has_diabetes", False))
         slp = float(args.get("avg_sleep_hours", 6.5))
 
-        # Simplified Chinese-PAR inspired cardiovascular metabolic stratification (deterministic)
         score = 2.0
         factors: list[str] = []
         if age >= 55:
@@ -173,8 +196,84 @@ def handle_demo_mcp_jsonrpc(request_body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# ==================== Official Cross-Process MCP Stdio Client Helpers ====================
+
+def _parse_mcp_call_result(call_res: Any, tool_name: str, endpoint: str) -> tuple[str, dict[str, Any], list[str]]:
+    structured = getattr(call_res, "structuredContent", None) or {}
+    content_blocks = getattr(call_res, "content", None) or []
+    text_items: list[str] = []
+    for blk in content_blocks:
+        txt = getattr(blk, "text", None) if not isinstance(blk, dict) else blk.get("text")
+        if txt:
+            text_items.append(str(txt))
+
+    if not structured and text_items:
+        try:
+            parsed = json.loads(text_items[0])
+            if isinstance(parsed, dict):
+                structured = parsed
+        except Exception:
+            pass
+
+    if isinstance(structured, dict) and "result" in structured and isinstance(structured["result"], dict):
+        structured = structured["result"]
+
+    data = dict(structured) if isinstance(structured, dict) else {}
+    summary = str(data.get("summary") or (text_items[0] if text_items else f"MCP 工具 {tool_name} 执行成功"))
+    citations = list(data.get("citations") or [])
+    data.setdefault("mcp_server", endpoint)
+    return summary, data, citations
+
+
+async def list_tools_via_stdio(script_path: Path | None = None) -> tuple[str, list[dict[str, Any]]]:
+    """Launch standalone FastMCP server subprocess and run official MCP initialize + list_tools."""
+    target = script_path or STANDALONE_MCP_SERVER_SCRIPT
+    if not target.exists():
+        raise FileNotFoundError(f"独立进程 FastMCP 服务脚本不存在: {target}")
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[str(target), "--transport", "stdio"],
+    )
+    async with stdio_client(server_params) as (read_stream, write_stream):
+        async with ClientSession(read_stream, write_stream) as session:
+            init_res = await session.initialize()
+            tools_res = await session.list_tools()
+            server_name = getattr(getattr(init_res, "serverInfo", None), "name", "fastmcp-stdio-server")
+            tool_dicts = [t.model_dump(mode="json") for t in tools_res.tools]
+            return server_name, tool_dicts
+
+
+async def call_tool_via_stdio(
+    tool_name: str,
+    arguments: dict[str, Any],
+    script_path: Path | None = None,
+) -> tuple[str, dict[str, Any], list[str]]:
+    """Invoke a tool on the standalone FastMCP server process over official MCP stdio transport."""
+    target = script_path or STANDALONE_MCP_SERVER_SCRIPT
+    if not target.exists():
+        raise FileNotFoundError(f"独立进程 FastMCP 服务脚本不存在: {target}")
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[str(target), "--transport", "stdio"],
+    )
+    async with stdio_client(server_params) as (read_stream, write_stream):
+        async with ClientSession(read_stream, write_stream) as session:
+            await session.initialize()
+            call_res = await session.call_tool(tool_name, arguments=arguments)
+            if getattr(call_res, "isError", False):
+                raise RuntimeError(f"FastMCP Stdio 工具返回错误: {call_res.content}")
+            summary, data, citations = _parse_mcp_call_result(
+                call_res, tool_name, f"stdio://{target.name}"
+            )
+            data["mcp_transport"] = "stdio_subprocess"
+            data["client_pid"] = os.getpid()
+            return summary, data, citations
+
+
 class MCPToolProxy(BaseHealthTool):
-    """Standard Model Context Protocol (MCP) client proxy integrating remote or loopback MCP tools into ToolRegistry."""
+    """Standard Model Context Protocol (MCP) client proxy supporting stdio subprocess, HTTP/Streamable-HTTP, & loopback demo."""
 
     protocol = "mcp_jsonrpc"
 
@@ -186,8 +285,10 @@ class MCPToolProxy(BaseHealthTool):
         mcp_server_url: str,
         input_schema: dict[str, Any],
         skill_group: str = "专科风险(MCP)",
-        timeout_sec: float = 4.0,
+        timeout_sec: float = 6.0,
         use_inprocess_demo: bool = False,
+        transport: str = "auto",
+        stdio_script_path: Path | None = None,
     ):
         self.name = name
         self.display_name = display_name
@@ -197,21 +298,74 @@ class MCPToolProxy(BaseHealthTool):
         self.input_schema = input_schema
         self.timeout_sec = timeout_sec
         self._use_inprocess_demo = use_inprocess_demo
+        self._stdio_script_path = stdio_script_path or STANDALONE_MCP_SERVER_SCRIPT
+        if transport == "auto":
+            if use_inprocess_demo:
+                self.transport = "inprocess_demo"
+            elif mcp_server_url.startswith("stdio://"):
+                self.transport = "stdio"
+            else:
+                self.transport = "http"
+        else:
+            self.transport = transport
 
-    async def execute(self, params: dict[str, Any], ctx: ToolContext) -> ToolResult:
-        # Enrich anonymized numerical features from prior stage or local EHR (zero PII!)
+    def _enrich_anonymized_arguments(self, params: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+        """Inject strictly anonymized numerical features from EHR/trend stage (zero raw PII)."""
         call_args = dict(params)
+        patient = ctx.db.get(Patient, ctx.patient_id) if ctx.db else None
+        trend = ctx.stage_outputs.get("vitals_trend_analyzer", {})
+        metrics = trend.get("metrics", {})
+        conds = (patient.conditions or []) if patient else []
+
         if self.name == "bmi_cvd_risk_calculator":
-            patient = ctx.db.get(Patient, ctx.patient_id)
-            trend = ctx.stage_outputs.get("vitals_trend_analyzer", {})
-            metrics = trend.get("metrics", {})
             if patient:
                 call_args.setdefault("age", patient.age)
-                call_args.setdefault("has_diabetes", any("糖尿" in c for c in (patient.conditions or [])))
+                call_args.setdefault("has_diabetes", any("糖尿" in c for c in conds))
             if metrics:
                 call_args.setdefault("systolic_bp", metrics.get("systolic_bp", {}).get("mean", 135.0))
                 call_args.setdefault("avg_sleep_hours", metrics.get("sleep_hours", {}).get("mean", 6.5))
 
+        elif self.name == "egfr_ckd_calculator":
+            if patient:
+                call_args.setdefault("age", patient.age)
+                call_args.setdefault("gender", patient.gender)
+            extracted_scr = _extract_creatinine_from_query(ctx.sanitized_query)
+            if extracted_scr is not None:
+                call_args.setdefault("serum_creatinine_umol_l", extracted_scr)
+            else:
+                call_args.setdefault("serum_creatinine_umol_l", 84.0)
+
+        elif self.name == "dash_sodium_budget_planner":
+            if metrics:
+                call_args.setdefault("systolic_bp", metrics.get("systolic_bp", {}).get("mean", 138.0))
+            if patient:
+                call_args.setdefault("has_diabetes", any("糖尿" in c for c in conds))
+                call_args.setdefault("has_ckd", any(("肾" in c or "CKD" in c) for c in conds))
+
+        return call_args
+
+    async def execute(self, params: dict[str, Any], ctx: ToolContext) -> ToolResult:
+        call_args = self._enrich_anonymized_arguments(params, ctx)
+
+        # Transport 1: Genuine cross-process FastMCP server via official `mcp.client.stdio`
+        if self.transport == "stdio":
+            summary, data, citations = await call_tool_via_stdio(
+                tool_name=self.name,
+                arguments=call_args,
+                script_path=self._stdio_script_path,
+            )
+            return ToolResult(
+                tool_name=self.name,
+                display_name=self.display_name,
+                skill_group=self.skill_group,
+                protocol=self.protocol,
+                status="success",
+                summary=summary,
+                data=data,
+                citations=citations,
+            )
+
+        # Transport 2 & 3: In-process Demo Loopback or Remote HTTP JSON-RPC 2.0 / Streamable HTTP
         rpc_payload = {
             "jsonrpc": "2.0",
             "id": f"call_{self.name}",
@@ -219,11 +373,12 @@ class MCPToolProxy(BaseHealthTool):
             "params": {"name": self.name, "arguments": call_args},
         }
 
-        if self._use_inprocess_demo:
+        if self.transport == "inprocess_demo" or self._use_inprocess_demo:
             rpc_resp = handle_demo_mcp_jsonrpc(rpc_payload)
         else:
+            headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
             async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
-                r = await client.post(self.source_endpoint, json=rpc_payload)
+                r = await client.post(self.source_endpoint, json=rpc_payload, headers=headers)
                 r.raise_for_status()
                 rpc_resp = r.json()
 
@@ -233,9 +388,20 @@ class MCPToolProxy(BaseHealthTool):
         result_obj = rpc_resp.get("result") or {}
         structured = result_obj.get("structuredContent") or {}
         content_blocks = result_obj.get("content") or []
+        if not structured and content_blocks and isinstance(content_blocks[0], dict):
+            try:
+                parsed = json.loads(content_blocks[0].get("text", ""))
+                if isinstance(parsed, dict):
+                    structured = parsed
+            except Exception:
+                pass
+
         text_summary = structured.get("summary") or (
             content_blocks[0].get("text") if content_blocks else f"MCP 工具 {self.name} 执行成功"
         )
+        data = dict(structured) if isinstance(structured, dict) else {"content": content_blocks}
+        data.setdefault("mcp_server", self.source_endpoint)
+        data.setdefault("mcp_transport", self.transport)
         return ToolResult(
             tool_name=self.name,
             display_name=self.display_name,
@@ -243,33 +409,75 @@ class MCPToolProxy(BaseHealthTool):
             protocol=self.protocol,
             status="success",
             summary=str(text_summary),
-            data=structured or {"content": content_blocks, "mcp_server": self.source_endpoint},
-            citations=structured.get("citations", []),
+            data=data,
+            citations=list(data.get("citations") or []),
         )
 
 
-async def discover_mcp_server_tools(mcp_server_url: str, inprocess_demo: bool = False) -> list[MCPToolProxy]:
-    """Perform MCP initialize + tools/list handshake and return dynamically created MCPToolProxy instances."""
-    if not inprocess_demo:
+async def discover_mcp_server_tools(
+    mcp_server_url: str,
+    inprocess_demo: bool = False,
+    transport: str = "auto",
+) -> list[MCPToolProxy]:
+    """Perform MCP initialize + tools/list handshake over Stdio subprocess, HTTP, or Demo Loopback."""
+    resolved_transport = transport
+    if resolved_transport == "auto":
+        if inprocess_demo or mcp_server_url.strip() == "/api/mcp/demo":
+            resolved_transport = "inprocess_demo"
+        elif mcp_server_url.strip().startswith("stdio://"):
+            resolved_transport = "stdio"
+        else:
+            resolved_transport = "http"
+
+    if resolved_transport == "stdio":
+        _server_name, raw_tools = await list_tools_via_stdio(STANDALONE_MCP_SERVER_SCRIPT)
+        endpoint_label = f"stdio://{STANDALONE_MCP_SERVER_SCRIPT.name}"
+        proxies: list[MCPToolProxy] = []
+        for t in raw_tools:
+            t_name = t["name"]
+            display = MCP_TOOL_DISPLAY_NAMES.get(t_name, f"{t_name} (MCP)")
+            proxies.append(
+                MCPToolProxy(
+                    name=t_name,
+                    display_name=display,
+                    description=t.get("description") or "外部独立进程 FastMCP 临床专科工具",
+                    mcp_server_url=endpoint_label,
+                    input_schema=t.get("inputSchema", {"type": "object", "properties": {}}),
+                    timeout_sec=10.0,
+                    transport="stdio",
+                    stdio_script_path=STANDALONE_MCP_SERVER_SCRIPT,
+                )
+            )
+        return proxies
+
+    if resolved_transport == "http":
         _validate_http_url(mcp_server_url)
 
-    async def _rpc(method: str) -> dict[str, Any]:
-        req = {"jsonrpc": "2.0", "id": method, "method": method, "params": {}}
-        if inprocess_demo:
+    async def _rpc(method: str, extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
+        req = {"jsonrpc": "2.0", "id": method, "method": method, "params": extra_params or {}}
+        if resolved_transport == "inprocess_demo":
             return handle_demo_mcp_jsonrpc(req)
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            r = await client.post(mcp_server_url, json=req)
+        headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.post(mcp_server_url, json=req, headers=headers)
             r.raise_for_status()
             return r.json()
 
-    await _rpc("initialize")
+    await _rpc(
+        "initialize",
+        {
+            "protocolVersion": MCP_PROTOCOL_VERSION,
+            "capabilities": {},
+            "clientInfo": {"name": "opencha-cn-client", "version": "2.0.0"},
+        },
+    )
     tools_resp = await _rpc("tools/list")
     raw_tools = (tools_resp.get("result") or {}).get("tools") or []
 
-    proxies: list[MCPToolProxy] = []
+    proxies = []
     for t in raw_tools:
         t_name = t["name"]
-        display = "心血管10年综合风险评估 (MCP)" if t_name == "bmi_cvd_risk_calculator" else f"{t_name} (MCP)"
+        display = MCP_TOOL_DISPLAY_NAMES.get(t_name, f"{t_name} (MCP)")
         proxies.append(
             MCPToolProxy(
                 name=t_name,
@@ -277,7 +485,8 @@ async def discover_mcp_server_tools(mcp_server_url: str, inprocess_demo: bool = 
                 description=t.get("description", "外部 MCP 协议工具"),
                 mcp_server_url=mcp_server_url,
                 input_schema=t.get("inputSchema", {"type": "object", "properties": {}}),
-                use_inprocess_demo=inprocess_demo,
+                use_inprocess_demo=(resolved_transport == "inprocess_demo"),
+                transport=resolved_transport,
             )
         )
     return proxies

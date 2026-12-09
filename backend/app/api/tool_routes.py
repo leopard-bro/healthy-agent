@@ -89,17 +89,25 @@ async def register_mcp_server_tools(
         proxies = await discover_mcp_server_tools(
             mcp_server_url=req.mcp_server_url,
             inprocess_demo=req.inprocess_demo or req.mcp_server_url.strip() == "/api/mcp/demo",
+            transport=req.transport,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"MCP 服务握手或工具发现失败：{exc}")
 
     names: list[str] = []
+    transports: list[str] = []
     for p in proxies:
         tool_registry.register(p)
         names.append(p.name)
+        transports.append(p.transport)
     tool_registry.sync_with_db(db)
-    log_security_event("MCP_TOOLS_DISCOVERED", admin.username, f"server={req.mcp_server_url} tools={names}")
-    return {"message": f"成功通过 MCP 协议发现并热注册 {len(names)} 个工具", "discovered_tools": names}
+    transport_used = transports[0] if transports else req.transport
+    log_security_event("MCP_TOOLS_DISCOVERED", admin.username, f"server={req.mcp_server_url} transport={transport_used} tools={names}")
+    return {
+        "message": f"成功通过 MCP ({transport_used}) 协议发现并热注册 {len(names)} 个临床专科工具",
+        "discovered_tools": names,
+        "transport": transport_used,
+    }
 
 
 @router.post("/api/mcp/demo")

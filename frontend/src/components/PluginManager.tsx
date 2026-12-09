@@ -1,13 +1,13 @@
 /** Component C04: Microkernel Plugin Console + MCP JSON-RPC 2.0 & Remote HTTP Dynamic Discovery (UC_07 / C11) */
 import React, { useState } from "react";
-import { Code2, Globe, PlugZap, Power, ShieldAlert, Wrench } from "lucide-react";
+import { Code2, Globe, PlugZap, Power, ShieldAlert, Terminal, Wrench } from "lucide-react";
 import type { ToolMetadata, UserInfo } from "../services/types";
 
 interface Props {
   user: UserInfo;
   tools: ToolMetadata[];
   onToggleTool: (toolName: string, enabled: boolean) => Promise<void>;
-  onRegisterMcp: (url: string, inprocessDemo: boolean) => Promise<string>;
+  onRegisterMcp: (url: string, inprocessDemo: boolean, transport?: string) => Promise<string>;
 }
 
 const PROTOCOL_BADGE: Record<string, { label: string; cls: string }> = {
@@ -19,7 +19,7 @@ const PROTOCOL_BADGE: Record<string, { label: string; cls: string }> = {
 export const PluginManager: React.FC<Props> = ({ user, tools, onToggleTool, onRegisterMcp }) => {
   const [busyTool, setBusyTool] = useState<string | null>(null);
   const [openSchema, setOpenSchema] = useState<string | null>(null);
-  const [mcpUrl, setMcpUrl] = useState("/api/mcp/demo");
+  const [mcpUrl, setMcpUrl] = useState("stdio://clinical_mcp_server.py");
   const [mcpNotice, setMcpNotice] = useState<string | null>(null);
   const [mcpBusy, setMcpBusy] = useState(false);
   const isAdmin = user.role === "ADMIN";
@@ -40,10 +40,27 @@ export const PluginManager: React.FC<Props> = ({ user, tools, onToggleTool, onRe
     setMcpBusy(true);
     setMcpNotice(null);
     try {
-      const msg = await onRegisterMcp(mcpUrl.trim(), mcpUrl.trim() === "/api/mcp/demo");
+      const trimmed = mcpUrl.trim();
+      const transport = trimmed.startsWith("stdio://") ? "stdio" : trimmed === "/api/mcp/demo" ? "inprocess_demo" : "http";
+      const msg = await onRegisterMcp(trimmed, transport === "inprocess_demo", transport);
       setMcpNotice(msg);
     } catch (err) {
       setMcpNotice(err instanceof Error ? `发现失败：${err.message}` : "MCP 发现失败");
+    } finally {
+      setMcpBusy(false);
+    }
+  };
+
+  const handleQuickStdioConnect = async () => {
+    if (!isAdmin) return;
+    setMcpBusy(true);
+    setMcpNotice(null);
+    setMcpUrl("stdio://clinical_mcp_server.py");
+    try {
+      const msg = await onRegisterMcp("stdio://clinical_mcp_server.py", false, "stdio");
+      setMcpNotice(msg);
+    } catch (err) {
+      setMcpNotice(err instanceof Error ? `独立进程 FastMCP 连接失败：${err.message}` : "连接失败");
     } finally {
       setMcpBusy(false);
     }
@@ -83,9 +100,18 @@ export const PluginManager: React.FC<Props> = ({ user, tools, onToggleTool, onRe
             value={mcpUrl}
             onChange={(e) => setMcpUrl(e.target.value)}
             disabled={!isAdmin}
-            placeholder="输入 MCP JSON-RPC 2.0 端点 URL（默认 /api/mcp/demo 为内置演示服务）"
+            placeholder="支持 stdio://clinical_mcp_server.py 或 http://mcp-server:8010/mcp"
             className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-purple-500 focus:bg-white"
           />
+          <button
+            type="button"
+            disabled={!isAdmin || mcpBusy}
+            onClick={handleQuickStdioConnect}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-900 hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            一键发现独立 FastMCP (Stdio)
+          </button>
           <button
             type="submit"
             disabled={!isAdmin || mcpBusy}

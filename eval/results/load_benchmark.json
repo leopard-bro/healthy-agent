@@ -1,0 +1,179 @@
+{
+  "timestamp": "2026-12-09 19:06:16",
+  "base_url": "http://127.0.0.1:8019",
+  "server_health": {
+    "status": "ok",
+    "service": "openCHA-CN 对话式健康智能体系统",
+    "version": "2.0.0",
+    "orchestrator": "langgraph_stategraph",
+    "checkpointer": {
+      "backend": "sqlalchemy_persistent_checkpointer",
+      "persisted_threads": 0,
+      "interrupted_threads": 0
+    },
+    "llm_mode": "offline_deterministic",
+    "llm_planner_enabled": true,
+    "middleware": {
+      "database": "sqlite",
+      "cache": "memory_dev_fallback",
+      "vector_store": "chromadb_ephemeral(deterministic_hash_256d)",
+      "embedding_model": "deterministic_hash_256d",
+      "vector_docs": 50,
+      "mcp_enabled": true
+    },
+    "registered_tools": [
+      "ehr_vitals_query",
+      "vitals_trend_analyzer",
+      "clinical_guideline_rag",
+      "medication_interaction_checker",
+      "health_report_generator",
+      "bmi_cvd_risk_calculator"
+    ]
+  },
+  "http_concurrency": {
+    "vitals_read": [
+      {
+        "concurrency": 10,
+        "total_requests": 40,
+        "succeeded": 40,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.146,
+        "qps": 273.47,
+        "p50_ms": 33.75,
+        "p95_ms": 51.3,
+        "p99_ms": 53.84,
+        "avg_ms": 34.55
+      },
+      {
+        "concurrency": 30,
+        "total_requests": 120,
+        "succeeded": 120,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.36,
+        "qps": 332.97,
+        "p50_ms": 83.17,
+        "p95_ms": 131.95,
+        "p99_ms": 140.7,
+        "avg_ms": 83.2
+      },
+      {
+        "concurrency": 50,
+        "total_requests": 200,
+        "succeeded": 200,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.646,
+        "qps": 309.55,
+        "p50_ms": 139.56,
+        "p95_ms": 279.94,
+        "p99_ms": 313.69,
+        "avg_ms": 142.69
+      }
+    ],
+    "chat_orchestration": [
+      {
+        "concurrency": 10,
+        "total_requests": 20,
+        "succeeded": 20,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.879,
+        "qps": 22.75,
+        "p50_ms": 438.71,
+        "p95_ms": 465.08,
+        "p99_ms": 465.72,
+        "avg_ms": 433.76
+      },
+      {
+        "concurrency": 30,
+        "total_requests": 60,
+        "succeeded": 60,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 2.818,
+        "qps": 21.29,
+        "p50_ms": 1342.94,
+        "p95_ms": 1600.72,
+        "p99_ms": 1602.31,
+        "avg_ms": 1363.49
+      },
+      {
+        "concurrency": 50,
+        "total_requests": 100,
+        "succeeded": 100,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 4.964,
+        "qps": 20.15,
+        "p50_ms": 2373.05,
+        "p95_ms": 2643.5,
+        "p99_ms": 2649.76,
+        "avg_ms": 2396.56
+      }
+    ],
+    "health_probe": [
+      {
+        "concurrency": 10,
+        "total_requests": 40,
+        "succeeded": 40,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.094,
+        "qps": 424.65,
+        "p50_ms": 18.07,
+        "p95_ms": 31.56,
+        "p99_ms": 36.62,
+        "avg_ms": 19.74
+      },
+      {
+        "concurrency": 30,
+        "total_requests": 120,
+        "succeeded": 120,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.292,
+        "qps": 411.04,
+        "p50_ms": 37.86,
+        "p95_ms": 155.84,
+        "p99_ms": 213.28,
+        "avg_ms": 56.86
+      },
+      {
+        "concurrency": 50,
+        "total_requests": 200,
+        "succeeded": 200,
+        "errors": 0,
+        "success_rate_pct": 100.0,
+        "wall_time_sec": 0.877,
+        "qps": 227.96,
+        "p50_ms": 112.72,
+        "p95_ms": 474.5,
+        "p99_ms": 652.89,
+        "avg_ms": 161.84
+      }
+    ]
+  },
+  "dag_ablation": {
+    "simulated_stage1_tools_ms": {
+      "ehr_query": 80,
+      "guideline_rag": 120,
+      "med_checker": 60
+    },
+    "trials": 8,
+    "serial_avg_ms": 280.31,
+    "parallel_avg_ms": 123.26,
+    "speedup_ratio": 2.27,
+    "latency_reduction_pct": 56.0
+  },
+  "micro_benchmarks": {
+    "pii_iterations": 1000,
+    "pii_throughput_docs_per_sec": 27951.5,
+    "pii_p50_ms": 0.03,
+    "pii_p99_ms": 0.09,
+    "cache_backend": "memory_dev_fallback",
+    "cache_hit_p50_us": 2.0,
+    "cache_hit_p99_us": 11.61
+  }
+}

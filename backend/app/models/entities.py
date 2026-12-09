@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, JSON, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.database import Base
@@ -160,4 +160,15 @@ class ToolConfig(Base):
     timeout_sec: Mapped[float] = mapped_column(Float, default=4.0)
     call_count: Mapped[int] = mapped_column(Integer, default=0)
     avg_latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class LangGraphCheckpointSnapshot(Base):
+    """Persistent LangGraph thread checkpoint snapshot backing HITL interrupt()/resume across restarts."""
+    __tablename__ = "langgraph_checkpoints"
+
+    thread_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    payload_blob: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    is_interrupted: Mapped[bool] = mapped_column(Boolean, default=False)
+    interrupt_type: Mapped[str | None] = mapped_column(String(48), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

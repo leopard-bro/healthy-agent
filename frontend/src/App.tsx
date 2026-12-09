@@ -57,6 +57,7 @@ export default function App() {
   const [liveStageLabel, setLiveStageLabel] = useState<string | null>(null);
   const [activeTrace, setActiveTrace] = useState<ExecutionTraceDetail | null>(null);
   const [generatingReport, setGeneratingReport] = useState(false);
+  const [hitlConfirmHighRisk, setHitlConfirmHighRisk] = useState(false);
 
   // Check health + existing session on boot
   useEffect(() => {
@@ -174,7 +175,12 @@ export default function App() {
 
     try {
       await streamChatTurn(
-        { patient_id: selectedPatientId, session_id: sessionId, message: text },
+        {
+          patient_id: selectedPatientId,
+          session_id: sessionId,
+          message: text,
+          hitl_confirm_high_risk: hitlConfirmHighRisk,
+        },
         (evt) => {
           const d = evt.data;
           if (evt.event === "stage_update") {
@@ -243,6 +249,8 @@ export default function App() {
               clarification_options: (d.clarification_options as string[]) || [],
               citations: (d.citations as string[]) || [],
               engine_mode: String(d.engine_mode || ""),
+              interrupted: Boolean(d.interrupted),
+              interrupt_type: (d.interrupt_type as string | null) ?? null,
               total_latency_ms: Number(d.total_latency_ms || 0),
             };
             setMessages((prev) =>
@@ -308,8 +316,8 @@ export default function App() {
     setTools(updated);
   };
 
-  const handleRegisterMcp = async (url: string, inprocessDemo: boolean): Promise<string> => {
-    const resp = await apiClient.registerMcpServer(url, inprocessDemo);
+  const handleRegisterMcp = async (url: string, inprocessDemo: boolean, transport = "auto"): Promise<string> => {
+    const resp = await apiClient.registerMcpServer(url, inprocessDemo, transport);
     const updated = await apiClient.listTools();
     setTools(updated);
     return resp.message;
@@ -537,6 +545,8 @@ export default function App() {
                   messages={messages}
                   isStreaming={isStreaming}
                   activeTraceId={activeTrace?.trace_id ?? null}
+                  hitlConfirmHighRisk={hitlConfirmHighRisk}
+                  onToggleHitlConfirm={setHitlConfirmHighRisk}
                   onSendMessage={handleSendMessage}
                   onInspectTrace={handleInspectTrace}
                 />

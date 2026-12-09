@@ -1,4 +1,4 @@
-"""Conversational Health Agent SSE Stream & Session History Endpoints (UC_02 / UC_05)."""
+"""Conversational Health Agent SSE Stream, HITL Interrupt Resume, & Session History Endpoints (UC_02 / UC_05)."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.gateway.auth import assert_patient_access, get_current_user
 from app.models.database import get_db
 from app.models.entities import ChatMessage, ChatSession, User
-from app.models.schemas import ChatTurnRequest
+from app.models.schemas import ChatResumeRequest, ChatTurnRequest
 from app.orchestrator.core import orchestrator_core
 
 router = APIRouter(prefix="/api/chat", tags=["Conversational Agent"])
@@ -33,6 +33,7 @@ async def chat_stream(
                 patient_id=req.patient_id,
                 message=req.message,
                 session_id=req.session_id,
+                hitl_confirm_high_risk=req.hitl_confirm_high_risk,
             ):
                 payload = json.dumps(evt["data"], ensure_ascii=False)
                 yield f"event: {evt['event']}\ndata: {payload}\n\n"
@@ -45,6 +46,33 @@ async def chat_stream(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/resume")
+async def chat_resume_hitl(
+    req: ChatResumeRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Explicitly resume a suspended LangGraph interrupt() checkpoint using Command(resume=...)."""
+    assert_patient_access(user, req.patient_id)
+    events = []
+    final_data = None
+    try:
+        async for evt in orchestrator_core.run_turn_stream(
+            db=db,
+            user=user,
+            patient_id=req.patient_id,
+            message=req.resume_value,
+            session_id=req.session_id,
+            explicit_resume=True,
+        ):
+            events.append(evt)
+            if evt["event"] == "final_answer":
+                final_data = evt["data"]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"final": final_data, "events": events}
 
 
 @router.post("/turn")
@@ -63,6 +91,7 @@ async def chat_turn_sync(
         patient_id=req.patient_id,
         message=req.message,
         session_id=req.session_id,
+        hitl_confirm_high_risk=req.hitl_confirm_high_risk,
     ):
         events.append(evt)
         if evt["event"] == "final_answer":
@@ -93,6 +122,20 @@ def list_sessions(
         }
         for s in rows
     ]
+
+
+@router.get("/sessions/{session_id}/checkpoint")
+async def get_session_checkpoint(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Inspect persistent LangGraph checkpoint status and pending HITL interrupts."""
+    sess = db.get(ChatSession, session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    assert_patient_access(user, sess.patient_id)
+    return await orchestrator_core.get_thread_checkpoint_status(db, session_id)
 
 
 @router.get("/sessions/{session_id}/messages")
