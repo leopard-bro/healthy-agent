@@ -1,0 +1,118 @@
+/** Typed JWT REST API client matching backend/app/api/* endpoints */
+import type {
+  DemoAccount,
+  ExecutionTraceDetail,
+  HealthProbeInfo,
+  HealthReportItem,
+  PatientSummary,
+  ToolMetadata,
+  UserInfo,
+  VitalPoint,
+} from "./types";
+
+const TOKEN_KEY = "opencha_cn_jwt";
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  const resp = await fetch(path, { ...init, headers });
+  if (!resp.ok) {
+    let detail = `请求失败 (${resp.status})`;
+    try {
+      const body = await resp.json();
+      if (body?.detail) detail = String(body.detail);
+    } catch {
+      // ignore json parse errors
+    }
+    throw new Error(detail);
+  }
+  return resp.json() as Promise<T>;
+}
+
+export const apiClient = {
+  getHealth: () => apiFetch<HealthProbeInfo>("/api/health"),
+
+  getDemoAccounts: () => apiFetch<{ accounts: DemoAccount[] }>("/api/auth/demo-accounts"),
+
+  login: (username: string, password: string) =>
+    apiFetch<{ access_token: string; user: UserInfo }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+
+  getMe: () => apiFetch<UserInfo>("/api/auth/me"),
+
+  listPatients: () => apiFetch<PatientSummary[]>("/api/patients"),
+
+  getVitals: (patientId: string, days = 30) =>
+    apiFetch<VitalPoint[]>(`/api/patients/${patientId}/vitals?days=${days}`),
+
+  addVital: (
+    patientId: string,
+    payload: {
+      systolic_bp: number;
+      diastolic_bp: number;
+      fasting_glucose: number;
+      heart_rate: number;
+      sleep_hours: number;
+      notes: string;
+    }
+  ) =>
+    apiFetch<VitalPoint>(`/api/patients/${patientId}/vitals`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getTrace: (traceId: string) => apiFetch<ExecutionTraceDetail>(`/api/traces/${traceId}`),
+
+  listTraces: (patientId: string) => apiFetch<ExecutionTraceDetail[]>(`/api/traces?patient_id=${patientId}&limit=15`),
+
+  listTools: () => apiFetch<ToolMetadata[]>("/api/tools"),
+
+  toggleTool: (toolName: string, enabled: boolean) =>
+    apiFetch<{ tool_name: string; enabled: boolean; message: string }>(`/api/tools/${toolName}`, {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+
+  registerMcpServer: (mcpServerUrl: string, inprocessDemo = false) =>
+    apiFetch<{ message: string; discovered_tools: string[] }>("/api/tools/register-mcp", {
+      method: "POST",
+      body: JSON.stringify({ mcp_server_url: mcpServerUrl, inprocess_demo: inprocessDemo }),
+    }),
+
+  registerRemoteTool: (payload: {
+    tool_name: string;
+    display_name: string;
+    skill_group: string;
+    description: string;
+    endpoint_url: string;
+  }) =>
+    apiFetch<{ message: string; tool_name: string }>("/api/tools/register-remote", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  listReports: (patientId: string) => apiFetch<HealthReportItem[]>(`/api/reports?patient_id=${patientId}`),
+
+  generateReport: (patientId: string, periodDays = 30) =>
+    apiFetch<HealthReportItem>("/api/reports/generate", {
+      method: "POST",
+      body: JSON.stringify({ patient_id: patientId, period_days: periodDays }),
+    }),
+};

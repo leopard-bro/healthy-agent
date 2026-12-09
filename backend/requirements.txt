@@ -1,0 +1,17 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+sqlalchemy>=2.0.30
+pydantic>=2.7.0
+httpx>=0.27.0
+PyJWT>=2.8.0
+python-multipart>=0.0.9
+# Agent Orchestration, Vector DB, LLM & MCP Ecosystem
+langgraph>=0.2.0
+langchain-core>=0.3.0
+openai>=1.50.0
+chromadb>=0.5.0
+mcp>=1.0.0
+# Production Middleware Drivers (optional in local fallback mode; installed in Docker)
+psycopg2-binary>=2.9.9
+redis>=5.0.0
+pytest>=8.0.0

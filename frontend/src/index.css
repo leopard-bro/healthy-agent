@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+}
+
+.clinical-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.clinical-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.clinical-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.clinical-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

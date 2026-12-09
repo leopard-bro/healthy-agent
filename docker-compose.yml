@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: opencha-postgres
+    environment:
+      POSTGRES_USER: opencha
+      POSTGRES_PASSWORD: opencha_secure_2026
+      POSTGRES_DB: opencha
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opencha"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: opencha-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: opencha-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      OPENCHA_DATABASE_URL: postgresql+psycopg2://opencha:opencha_secure_2026@postgres:5432/opencha
+      OPENCHA_REDIS_URL: redis://redis:6379/0
+      OPENCHA_CHROMA_DIR: /app/chroma_data
+      OPENCHA_DEV_FALLBACK: "false"
+      OPENCHA_LLM_MODE: ${OPENCHA_LLM_MODE:-auto}
+      OPENCHA_LLM_BASE_URL: ${OPENCHA_LLM_BASE_URL:-https://api.deepseek.com/v1}
+      OPENCHA_LLM_API_KEY: ${OPENCHA_LLM_API_KEY:-}
+      OPENCHA_LLM_MODEL: ${OPENCHA_LLM_MODEL:-deepseek-chat}
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/app/chroma_data
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: opencha-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  pg_data:
+  redis_data:
+  chroma_data:

@@ -1,0 +1,31 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local runtime databases & vector stores (auto-seeded on startup)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+chroma_data/
+
+# Secrets & local environment overrides (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# Frontend Node / Vite build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Logs & OS metadata
+*.log
+.DS_Store
+Thumbs.db

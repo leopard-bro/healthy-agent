@@ -1,0 +1,121 @@
+"""Conversational Health Agent SSE Stream & Session History Endpoints (UC_02 / UC_05)."""
+from __future__ import annotations
+
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.gateway.auth import assert_patient_access, get_current_user
+from app.models.database import get_db
+from app.models.entities import ChatMessage, ChatSession, User
+from app.models.schemas import ChatTurnRequest
+from app.orchestrator.core import orchestrator_core
+
+router = APIRouter(prefix="/api/chat", tags=["Conversational Agent"])
+
+
+@router.post("/stream")
+async def chat_stream(
+    req: ChatTurnRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    assert_patient_access(user, req.patient_id)
+
+    async def event_generator():
+        try:
+            async for evt in orchestrator_core.run_turn_stream(
+                db=db,
+                user=user,
+                patient_id=req.patient_id,
+                message=req.message,
+                session_id=req.session_id,
+            ):
+                payload = json.dumps(evt["data"], ensure_ascii=False)
+                yield f"event: {evt['event']}\ndata: {payload}\n\n"
+        except Exception as exc:
+            err = json.dumps({"message": str(exc)}, ensure_ascii=False)
+            yield f"event: error\ndata: {err}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/turn")
+async def chat_turn_sync(
+    req: ChatTurnRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Non-streaming JSON endpoint collecting full SSE events (handy for automated integration testing)."""
+    assert_patient_access(user, req.patient_id)
+    events = []
+    final_data = None
+    async for evt in orchestrator_core.run_turn_stream(
+        db=db,
+        user=user,
+        patient_id=req.patient_id,
+        message=req.message,
+        session_id=req.session_id,
+    ):
+        events.append(evt)
+        if evt["event"] == "final_answer":
+            final_data = evt["data"]
+    return {"final": final_data, "events": events}
+
+
+@router.get("/sessions")
+def list_sessions(
+    patient_id: str = Query(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    assert_patient_access(user, patient_id)
+    stmt = (
+        select(ChatSession)
+        .where(ChatSession.patient_id == patient_id)
+        .order_by(ChatSession.updated_at.desc())
+        .limit(20)
+    )
+    rows = list(db.scalars(stmt).all())
+    return [
+        {
+            "id": s.id,
+            "patient_id": s.patient_id,
+            "title": s.title,
+            "updated_at": s.updated_at.isoformat() if s.updated_at else None,
+        }
+        for s in rows
+    ]
+
+
+@router.get("/sessions/{session_id}/messages")
+def get_session_messages(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sess = db.get(ChatSession, session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    assert_patient_access(user, sess.patient_id)
+    stmt = select(ChatMessage).where(ChatMessage.session_id == session_id).order_by(ChatMessage.id.asc())
+    msgs = list(db.scalars(stmt).all())
+    return [
+        {
+            "id": m.id,
+            "role": m.role,
+            "content": m.content,
+            "trace_id": m.trace_id,
+            "follow_ups": m.follow_ups or [],
+            "clarification_options": m.clarification_options or [],
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+        }
+        for m in msgs
+    ]

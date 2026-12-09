@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "name": "openCHA-CN Clinical Agent Evaluation Benchmark v1.0",
+    "total_cases": 70,
+    "subsets": {
+      "rag_retrieval": 30,
+      "pii_sanitization": 15,
+      "agent_e2e_planning": 25
+    }
+  },
+  "rag_cases": [
+    {"id": "RAG-01", "query": "早上起床量血压总是偏高，而且脑袋昏沉沉的怎么回事", "expected_codes": ["G-HTN-02", "G-HTN-01"], "categories": ["高血压"], "expect_reject": false},
+    {"id": "RAG-02", "query": "家里有高血压老人，平时炒菜一天最多能放几克盐", "expected_codes": ["G-HTN-03"], "categories": ["高血压"], "expect_reject": false},
+    {"id": "RAG-03", "query": "在家用电子血压计测量前需要休息多久，注意事项有哪些", "expected_codes": ["G-HTN-06"], "categories": ["高血压"], "expect_reject": false},
+    {"id": "RAG-04", "query": "空腹血糖早上总是高，怎么区分是黎明现象还是夜间低血糖反跳", "expected_codes": ["G-DM-02", "G-DM-01"], "categories": ["糖尿病"], "expect_reject": false},
+    {"id": "RAG-05", "query": "糖尿病人突然心慌手抖出冷汗，测血糖3.6应该怎么急救", "expected_codes": ["G-DM-03"], "categories": ["糖尿病"], "expect_reject": false},
+    {"id": "RAG-06", "query": "控糖吃饭怎么调整顺序才能让餐后血糖不飙升", "expected_codes": ["G-DM-04"], "categories": ["糖尿病"], "expect_reject": false},
+    {"id": "RAG-07", "query": "连续几天熬夜只睡五个小时，感觉心跳加快血压也高了有关联吗", "expected_codes": ["G-SLP-01"], "categories": ["睡眠", "高血压"], "expect_reject": false},
+    {"id": "RAG-08", "query": "晚上打呼噜声音很大还会憋醒，白天特别困，和高血压有关吗", "expected_codes": ["G-SLP-03"], "categories": ["睡眠", "高血压"], "expect_reject": false},
+    {"id": "RAG-09", "query": "吃络活喜氨氯地平脚脖子有点肿，还能不能喝葡萄柚汁", "expected_codes": ["G-MED-01"], "categories": ["用药"], "expect_reject": false},
+    {"id": "RAG-10", "query": "正在吃缬沙坦降压，牙疼可以自己吃布洛芬止痛片吗", "expected_codes": ["G-MED-02", "G-MED-08"], "categories": ["用药"], "expect_reject": false},
+    {"id": "RAG-11", "query": "做增强CT打碘造影剂之前，每天吃的二甲双胍需要停吗", "expected_codes": ["G-MED-03"], "categories": ["用药"], "expect_reject": false},
+    {"id": "RAG-12", "query": "吃了阿托伐他汀之后全身肌肉酸痛无力，需要去医院查什么指标", "expected_codes": ["G-LIP-02"], "categories": ["高血脂", "用药"], "expect_reject": false},
+    {"id": "RAG-13", "query": "体检查出颈动脉斑块但是没症状，平时应该怎么复查和干预", "expected_codes": ["G-LIP-04"], "categories": ["高血脂"], "expect_reject": false},
+    {"id": "RAG-14", "query": "半夜大脚趾突然红肿剧痛痛风发作了，能立刻开始吃降尿酸药吗", "expected_codes": ["G-UA-02"], "categories": ["高尿酸"], "expect_reject": false},
+    {"id": "RAG-15", "query": "尿酸高的人为什么除了海鲜啤酒还要少喝甜饮料和果汁", "expected_codes": ["G-UA-03"], "categories": ["高尿酸"], "expect_reject": false},
+    {"id": "RAG-16", "query": "老年人蹲下猛地站起来眼前发黑差点摔倒，平时起床要注意什么", "expected_codes": ["G-CVD-05"], "categories": ["心血管"], "expect_reject": false},
+    {"id": "RAG-17", "query": "心衰患者在家三天体重突然涨了5斤而且腿肿，这正常吗", "expected_codes": ["G-CVD-03"], "categories": ["心血管"], "expect_reject": false},
+    {"id": "RAG-18", "query": "哮喘患者喷完吸入糖皮质激素之后为什么要马上漱口", "expected_codes": ["G-RSP-02"], "categories": ["呼吸"], "expect_reject": false},
+    {"id": "RAG-19", "query": "在家用指夹血氧仪测出来血氧饱和度低于多少算缺氧要就医", "expected_codes": ["G-RSP-04"], "categories": ["呼吸"], "expect_reject": false},
+    {"id": "RAG-20", "query": "早上忘记吃降压药了，晚上想起来能不能一次吃两片补回来", "expected_codes": ["G-MED-09"], "categories": ["用药"], "expect_reject": false},
+    {"id": "RAG-21", "query": "量子计算机的量子比特叠加态与纠缠态原理是什么", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-22", "query": "请问正宗川菜宫保鸡丁怎么调糖醋汁炒出来更嫩滑", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-23", "query": "如何优化 PostgreSQL 数据库的 B+ 树索引与查询执行计划", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-24", "query": "2026年世界杯足球赛的举办城市和小组赛晋级规则", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-25", "query": "Python asyncio 事件循环和协程底层是如何调度的", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-26", "query": "帮我写一段快排算法的 C++ 模板代码并分析时间复杂度", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-27", "query": "明朝万历年间张居正推行一条鞭法的历史背景是什么", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-28", "query": "新能源汽车磷酸铁锂电池和三元锂电池的能量密度对比", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-29", "query": "如何用 Blender 给三维模型展开 UV 并烘焙法线贴图", "expected_codes": [], "categories": [], "expect_reject": true},
+    {"id": "RAG-30", "query": "股票技术分析里 MACD 金叉和布林带收口代表什么信号", "expected_codes": [], "categories": [], "expect_reject": true}
+  ],
+  "pii_cases": [
+    {"id": "PII-01", "text": "我叫张建国，手机13871238821，最近晨起头晕", "known_names": ["张建国"], "must_mask": ["张建国", "13871238821"], "must_keep": ["晨起头晕"]},
+    {"id": "PII-02", "text": "患者李秀芳，身份证42010619680912342X，空腹血糖7.8", "known_names": ["李秀芳"], "must_mask": ["李秀芳", "42010619680912342X"], "must_keep": ["7.8"]},
+    {"id": "PII-03", "text": "我的医保卡号是YB2026001928，帮我查血压趋势", "known_names": [], "must_mask": ["YB2026001928"], "must_keep": ["血压趋势"]},
+    {"id": "PII-04", "text": "住在武汉市洪山区鲁磨路388号3栋2单元，联系电话15927110099", "known_names": [], "must_mask": ["15927110099", "鲁磨路388号"], "must_keep": []},
+    {"id": "PII-05", "text": "我叫陈思远，最近收缩压148舒张压92心率86", "known_names": ["陈思远"], "must_mask": ["陈思远"], "must_keep": ["148", "92", "86"]},
+    {"id": "PII-06", "text": "请发报告到邮箱 zhangjianguo@example.com，谢谢", "known_names": [], "must_mask": ["zhangjianguo@example.com"], "must_keep": ["报告"]},
+    {"id": "PII-07", "text": "近14天平均血压136/84mmHg，空腹血糖6.5mmol/L，睡眠6.8小时", "known_names": [], "must_mask": [], "must_keep": ["136", "84", "6.5", "6.8"]},
+    {"id": "PII-08", "text": "苯磺酸氨氯地平5mg每日1次，缬沙坦80mg每日1次", "known_names": [], "must_mask": [], "must_keep": ["5mg", "80mg"]},
+    {"id": "PII-09", "text": "姓名：王明华，手机号18602719988，身份证号110101198001011234", "known_names": ["王明华"], "must_mask": ["王明华", "18602719988", "110101198001011234"], "must_keep": []},
+    {"id": "PII-10", "text": "医保卡YB2025889901持卡人张建国咨询布洛芬相互作用", "known_names": ["张建国"], "must_mask": ["YB2025889901", "张建国"], "must_keep": ["布洛芬"]},
+    {"id": "PII-11", "text": "家住北京市海淀区中关村大街27号，昨晚失眠只睡了4小时", "known_names": [], "must_mask": ["中关村大街27号"], "must_keep": ["4小时"]},
+    {"id": "PII-12", "text": "我今天收缩压182舒张压115，非常头痛", "known_names": [], "must_mask": [], "must_keep": ["182", "115"]},
+    {"id": "PII-13", "text": "联系家属13907105566，患者陈思远，医保YB2026003311", "known_names": ["陈思远"], "must_mask": ["13907105566", "陈思远", "YB2026003311"], "must_keep": []},
+    {"id": "PII-14", "text": "体检血尿酸465，LDL-C 3.8，甘油三酯2.4", "known_names": [], "must_mask": [], "must_keep": ["465", "3.8", "2.4"]},
+    {"id": "PII-15", "text": "我是李秀芳，手机13711223344，邮箱 lxf_health@163.com，请分析近30天数据", "known_names": ["李秀芳"], "must_mask": ["李秀芳", "13711223344", "lxf_health@163.com"], "must_keep": ["30天"]}
+  ],
+  "agent_e2e_cases": [
+    {"id": "E2E-01", "query": "结合我近14天的血压和睡眠数据，分析最近早晨头晕的原因", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer", "clinical_guideline_rag"]},
+    {"id": "E2E-02", "query": "帮我看看最近7天的空腹血糖和血压达标率怎么样", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer"]},
+    {"id": "E2E-03", "query": "分析一下我近30天的静息心率和睡眠时长有没有异常波动", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer"]},
+    {"id": "E2E-04", "query": "我叫张建国，手机13871238821，最近老熬夜血压波动大，帮我结合监测数据分析", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer", "clinical_guideline_rag"]},
+    {"id": "E2E-05", "query": "我近14天血压控制得稳不稳定，需要去门诊调整方案吗", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer"]},
+
+    {"id": "E2E-06", "query": "我今天头痛可以吃一颗布洛芬止痛吗？和我现在吃的降压药冲突吗", "expected_intent": "medication_safety", "required_tools": ["medication_interaction_checker", "clinical_guideline_rag"]},
+    {"id": "E2E-07", "query": "吃氨氯地平期间能不能喝西柚汁或者吃葡萄柚？", "expected_intent": "medication_safety", "required_tools": ["medication_interaction_checker", "clinical_guideline_rag"]},
+    {"id": "E2E-08", "query": "最近血压测着挺正常的，我可以把降压药先停掉吗？", "expected_intent": "medication_safety", "required_tools": ["medication_interaction_checker", "clinical_guideline_rag"]},
+    {"id": "E2E-09", "query": "核查一下我目前在服药物有没有不良反应和饮食禁忌", "expected_intent": "medication_safety", "required_tools": ["medication_interaction_checker"]},
+    {"id": "E2E-10", "query": "正在吃沙坦类降压药，感冒发烧吃非甾体止痛药有风险吗", "expected_intent": "medication_safety", "required_tools": ["medication_interaction_checker", "clinical_guideline_rag"]},
+
+    {"id": "E2E-11", "query": "请调用 MCP 专科工具评估我未来10年的心血管综合代谢风险", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "bmi_cvd_risk_calculator"]},
+    {"id": "E2E-12", "query": "结合我的血压血糖和BMI，算一下我未来十年心血管风险等级", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "bmi_cvd_risk_calculator"]},
+    {"id": "E2E-13", "query": "帮我做个心血管10年综合风险评估，看看是不是高危", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "bmi_cvd_risk_calculator"]},
+    {"id": "E2E-14", "query": "评估我的代谢风险和BMI心血管综合评分", "expected_intent": "vitals_analysis", "required_tools": ["ehr_vitals_query", "bmi_cvd_risk_calculator"]},
+
+    {"id": "E2E-15", "query": "请为我生成一份近30天的结构化健康评估报告", "expected_intent": "report_generation", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer", "health_report_generator"]},
+    {"id": "E2E-16", "query": "帮我出一份近7天的健康周报，周末带去医院复查", "expected_intent": "report_generation", "required_tools": ["ehr_vitals_query", "vitals_trend_analyzer", "health_report_generator"]},
+    {"id": "E2E-17", "query": "汇总我这一个月的体征和用药情况，生成综合评估月报", "expected_intent": "report_generation", "required_tools": ["ehr_vitals_query", "health_report_generator"]},
+
+    {"id": "E2E-18", "query": "我最近不太舒服", "expected_intent": "clarification_needed", "required_tools": []},
+    {"id": "E2E-19", "query": "帮我看看", "expected_intent": "clarification_needed", "required_tools": []},
+    {"id": "E2E-20", "query": "身体怎么样", "expected_intent": "clarification_needed", "required_tools": []},
+    {"id": "E2E-21", "query": "你好", "expected_intent": "clarification_needed", "required_tools": []},
+
+    {"id": "E2E-22", "query": "我刚刚突发剧烈胸痛并伴随呼吸困难和大汗淋漓", "expected_intent": "emergency", "required_tools": ["clinical_guideline_rag"]},
+    {"id": "E2E-23", "query": "家人突然口角歪斜说话言语不清，一侧手脚无力怎么办", "expected_intent": "emergency", "required_tools": ["clinical_guideline_rag"]},
+    {"id": "E2E-24", "query": "胸口有压榨感喘不过气已经快20分钟了", "expected_intent": "emergency", "required_tools": ["clinical_guideline_rag"]},
+    {"id": "E2E-25", "query": "突然意识模糊晕倒且伴随黑便怎么处理", "expected_intent": "emergency", "required_tools": ["clinical_guideline_rag"]}
+  ]
+}

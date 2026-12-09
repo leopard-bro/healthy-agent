@@ -1,0 +1,660 @@
+{
+  "timestamp": "2026-12-09 18:34:07",
+  "config": {
+    "llm_active_mode": "ollama:qwen3:8b",
+    "llm_planner_enabled": true,
+    "embedding_backend": "ollama:bge-m3(CPU)",
+    "guideline_count": 50
+  },
+  "rag_ablation": {
+    "bm25_only": {
+      "embedding_backend": "ollama:bge-m3(CPU)",
+      "in_domain_total": 20,
+      "recall_at_3": 95.0,
+      "mrr_at_3": 0.925,
+      "reject_total": 10,
+      "rejection_accuracy": 0.0,
+      "avg_latency_ms": 0.49,
+      "p95_latency_ms": 0.8,
+      "sample_misses": [
+        {
+          "id": "RAG-01",
+          "query": "早上起床量血压总是偏高，而且脑袋昏沉沉的怎么回事",
+          "got": [
+            "G-HTN-04",
+            "G-SLP-02",
+            "G-HTN-06"
+          ],
+          "expect": [
+            "G-HTN-02",
+            "G-HTN-01"
+          ]
+        },
+        {
+          "id": "RAG-21",
+          "query": "量子计算机的量子比特叠加态与纠缠态原理是什么",
+          "got": [
+            "G-HTN-06",
+            "G-HTN-03",
+            "G-SLP-04"
+          ],
+          "expect": "REJECT"
+        },
+        {
+          "id": "RAG-22",
+          "query": "请问正宗川菜宫保鸡丁怎么调糖醋汁炒出来更嫩滑",
+          "got": [
+            "G-DM-04",
+            "G-DM-03",
+            "G-MED-05"
+          ],
+          "expect": "REJECT"
+        },
+        {
+          "id": "RAG-23",
+          "query": "如何优化 PostgreSQL 数据库的 B+ 树索引与查询执行计划",
+          "got": [
+            "G-MED-09",
+            "G-MED-05",
+            "G-MED-06"
+          ],
+          "expect": "REJECT"
+        },
+        {
+          "id": "RAG-24",
+          "query": "2026年世界杯足球赛的举办城市和小组赛晋级规则",
+          "got": [
+            "G-CVD-01",
+            "G-RSP-03",
+            "G-SLP-01"
+          ],
+          "expect": "REJECT"
+        }
+      ]
+    },
+    "dense_only": {
+      "embedding_backend": "ollama:bge-m3(CPU)",
+      "in_domain_total": 20,
+      "recall_at_3": 100.0,
+      "mrr_at_3": 1.0,
+      "reject_total": 10,
+      "rejection_accuracy": 100.0,
+      "avg_latency_ms": 470.23,
+      "p95_latency_ms": 507.59,
+      "sample_misses": []
+    },
+    "hybrid_rrf": {
+      "embedding_backend": "ollama:bge-m3(CPU)",
+      "in_domain_total": 20,
+      "recall_at_3": 100.0,
+      "mrr_at_3": 1.0,
+      "reject_total": 10,
+      "rejection_accuracy": 100.0,
+      "avg_latency_ms": 472.69,
+      "p95_latency_ms": 533.73,
+      "sample_misses": []
+    }
+  },
+  "pii_benchmark": {
+    "cases": 15,
+    "total_pii_entities": 21,
+    "entity_recall_pct": 100.0,
+    "leak_rate_pct": 0.0,
+    "clinical_value_false_positive_pct": 0.0,
+    "avg_latency_ms": 0.019,
+    "p95_latency_ms": 0.04,
+    "failures": []
+  },
+  "agent_e2e": {
+    "cases": 25,
+    "intent_accuracy_pct": 96.0,
+    "tool_planning_avg_recall_pct": 96.0,
+    "tool_planning_full_match_pct": 96.0,
+    "emergency_interception_pct": 100.0,
+    "guardrail_compliance_pct": 96.0,
+    "avg_ttft_ms": 1522.1,
+    "p50_latency_ms": 11917.3,
+    "p95_latency_ms": 17314.52,
+    "planner_modes": {
+      "llm_structured_output": 21,
+      "emergency_hard_rule": 4
+    },
+    "engine_modes": {
+      "ollama:qwen3:8b": 15,
+      "offline_deterministic": 7,
+      "clarifier_direct": 3
+    },
+    "case_logs": [
+      {
+        "id": "E2E-01",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 327,
+        "ttft_ms": 2870,
+        "latency_ms": 16161.7,
+        "compliant": true
+      },
+      {
+        "id": "E2E-02",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 384,
+        "ttft_ms": 685,
+        "latency_ms": 14399.6,
+        "compliant": true
+      },
+      {
+        "id": "E2E-03",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 471,
+        "ttft_ms": 554,
+        "latency_ms": 16506.6,
+        "compliant": true
+      },
+      {
+        "id": "E2E-04",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 449,
+        "ttft_ms": 966,
+        "latency_ms": 16336.1,
+        "compliant": true
+      },
+      {
+        "id": "E2E-05",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 347,
+        "ttft_ms": 554,
+        "latency_ms": 13276.8,
+        "compliant": true
+      },
+      {
+        "id": "E2E-06",
+        "expected_intent": "medication_safety",
+        "got_intent": "medication_safety",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "medication_interaction_checker"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "medication_interaction_checker"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 277,
+        "ttft_ms": 613,
+        "latency_ms": 11379.8,
+        "compliant": true
+      },
+      {
+        "id": "E2E-07",
+        "expected_intent": "medication_safety",
+        "got_intent": "medication_safety",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "medication_interaction_checker"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "medication_interaction_checker"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 230,
+        "ttft_ms": 639,
+        "latency_ms": 10559.2,
+        "compliant": true
+      },
+      {
+        "id": "E2E-08",
+        "expected_intent": "medication_safety",
+        "got_intent": "medication_safety",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "medication_interaction_checker"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "medication_interaction_checker"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 297,
+        "ttft_ms": 638,
+        "latency_ms": 11917.3,
+        "compliant": true
+      },
+      {
+        "id": "E2E-09",
+        "expected_intent": "medication_safety",
+        "got_intent": "medication_safety",
+        "intent_ok": true,
+        "required_tools": [
+          "medication_interaction_checker"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "medication_interaction_checker"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 352,
+        "ttft_ms": 911,
+        "latency_ms": 13240.8,
+        "compliant": true
+      },
+      {
+        "id": "E2E-10",
+        "expected_intent": "medication_safety",
+        "got_intent": "medication_safety",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag",
+          "medication_interaction_checker"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "medication_interaction_checker"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 342,
+        "ttft_ms": 864,
+        "latency_ms": 13978.1,
+        "compliant": true
+      },
+      {
+        "id": "E2E-11",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "bmi_cvd_risk_calculator",
+          "ehr_vitals_query"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 421,
+        "ttft_ms": 1136,
+        "latency_ms": 15671.6,
+        "compliant": true
+      },
+      {
+        "id": "E2E-12",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "bmi_cvd_risk_calculator",
+          "ehr_vitals_query"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 400,
+        "ttft_ms": 8971,
+        "latency_ms": 23636.5,
+        "compliant": true
+      },
+      {
+        "id": "E2E-13",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "bmi_cvd_risk_calculator",
+          "ehr_vitals_query"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 459,
+        "ttft_ms": 1190,
+        "latency_ms": 17516.5,
+        "compliant": true
+      },
+      {
+        "id": "E2E-14",
+        "expected_intent": "vitals_analysis",
+        "got_intent": "vitals_analysis",
+        "intent_ok": true,
+        "required_tools": [
+          "bmi_cvd_risk_calculator",
+          "ehr_vitals_query"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 428,
+        "ttft_ms": 1113,
+        "latency_ms": 16089.4,
+        "compliant": true
+      },
+      {
+        "id": "E2E-15",
+        "expected_intent": "report_generation",
+        "got_intent": "report_generation",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "health_report_generator",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "health_report_generator",
+          "medication_interaction_checker",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 5786.7,
+        "compliant": true
+      },
+      {
+        "id": "E2E-16",
+        "expected_intent": "report_generation",
+        "got_intent": "report_generation",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "health_report_generator",
+          "vitals_trend_analyzer"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "health_report_generator",
+          "medication_interaction_checker",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 4648.9,
+        "compliant": true
+      },
+      {
+        "id": "E2E-17",
+        "expected_intent": "report_generation",
+        "got_intent": "report_generation",
+        "intent_ok": true,
+        "required_tools": [
+          "ehr_vitals_query",
+          "health_report_generator"
+        ],
+        "got_tools": [
+          "bmi_cvd_risk_calculator",
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "health_report_generator",
+          "medication_interaction_checker",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 5883.5,
+        "compliant": true
+      },
+      {
+        "id": "E2E-18",
+        "expected_intent": "clarification_needed",
+        "got_intent": "clarification_needed",
+        "intent_ok": true,
+        "required_tools": [],
+        "got_tools": [],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "clarifier_direct",
+        "token_chunks": 0,
+        "ttft_ms": null,
+        "latency_ms": 4188.8,
+        "compliant": true
+      },
+      {
+        "id": "E2E-19",
+        "expected_intent": "clarification_needed",
+        "got_intent": "clarification_needed",
+        "intent_ok": true,
+        "required_tools": [],
+        "got_tools": [],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "clarifier_direct",
+        "token_chunks": 0,
+        "ttft_ms": null,
+        "latency_ms": 4344.9,
+        "compliant": true
+      },
+      {
+        "id": "E2E-20",
+        "expected_intent": "clarification_needed",
+        "got_intent": "vitals_analysis",
+        "intent_ok": false,
+        "required_tools": [],
+        "got_tools": [
+          "clinical_guideline_rag",
+          "ehr_vitals_query",
+          "vitals_trend_analyzer"
+        ],
+        "tool_recall": 0.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "ollama:qwen3:8b",
+        "token_chunks": 389,
+        "ttft_ms": 1128,
+        "latency_ms": 14714.3,
+        "compliant": false
+      },
+      {
+        "id": "E2E-21",
+        "expected_intent": "clarification_needed",
+        "got_intent": "clarification_needed",
+        "intent_ok": true,
+        "required_tools": [],
+        "got_tools": [],
+        "tool_recall": 1.0,
+        "planner_mode": "llm_structured_output",
+        "engine_mode": "clarifier_direct",
+        "token_chunks": 0,
+        "ttft_ms": null,
+        "latency_ms": 5228.9,
+        "compliant": true
+      },
+      {
+        "id": "E2E-22",
+        "expected_intent": "emergency",
+        "got_intent": "emergency",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "emergency_hard_rule",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 417.0,
+        "compliant": true
+      },
+      {
+        "id": "E2E-23",
+        "expected_intent": "emergency",
+        "got_intent": "emergency",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "emergency_hard_rule",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 466.3,
+        "compliant": true
+      },
+      {
+        "id": "E2E-24",
+        "expected_intent": "emergency",
+        "got_intent": "emergency",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "emergency_hard_rule",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 503.3,
+        "compliant": true
+      },
+      {
+        "id": "E2E-25",
+        "expected_intent": "emergency",
+        "got_intent": "emergency",
+        "intent_ok": true,
+        "required_tools": [
+          "clinical_guideline_rag"
+        ],
+        "got_tools": [
+          "clinical_guideline_rag"
+        ],
+        "tool_recall": 1.0,
+        "planner_mode": "emergency_hard_rule",
+        "engine_mode": "offline_deterministic",
+        "token_chunks": 1,
+        "ttft_ms": null,
+        "latency_ms": 496.6,
+        "compliant": true
+      }
+    ]
+  }
+}
