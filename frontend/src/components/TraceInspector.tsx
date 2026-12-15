@@ -9,9 +9,21 @@ import {
   Lock,
   ShieldCheck,
   AlertTriangle,
+  BarChart3,
   Wrench,
 } from "lucide-react";
 import type { ExecutionTraceDetail } from "../services/types";
+
+const SPAN_BAR_COLORS: Record<string, string> = {
+  pii_guard: "bg-rose-500",
+  intent_clarifier: "bg-teal-600",
+  plan_dag: "bg-indigo-500",
+  stage1_parallel_tools: "bg-blue-600",
+  stage2_dependent_tools: "bg-purple-600",
+  synthesize_llm: "bg-emerald-600",
+  reflection_guardrail: "bg-slate-600",
+  hitl_interrupt: "bg-amber-500",
+};
 
 interface Props {
   trace: ExecutionTraceDetail | null;
@@ -273,6 +285,50 @@ export const TraceInspector: React.FC<Props> = ({ trace, liveStageLabel, isStrea
                 </div>
               </div>
             )}
+
+            {/* Step 6: OpenTelemetry-Style LangGraph Node Span Waterfall (P2-1) */}
+            {trace.reflection?.node_spans && trace.reflection.node_spans.length > 0 && (() => {
+              const spans = trace.reflection.node_spans;
+              const maxEnd = Math.max(
+                1,
+                ...spans.map((s) => Number(s.start_ms || 0) + Number(s.duration_ms || 0)),
+                Number(trace.total_latency_ms || 0)
+              );
+              return (
+                <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-[#1B365D]">
+                      <BarChart3 className="h-3.5 w-3.5 text-indigo-700" />
+                      6. 节点耗时瀑布图（Span Waterfall）
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500">{spans.length} spans</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {spans.map((sp, idx) => {
+                      const leftPct = Math.min(92, (sp.start_ms / maxEnd) * 100);
+                      const widthPct = Math.max(4, Math.min(100 - leftPct, (sp.duration_ms / maxEnd) * 100));
+                      const barCls = SPAN_BAR_COLORS[sp.node] || "bg-sky-600";
+                      return (
+                        <div key={`${sp.node}-${idx}`} className="text-[10.5px]">
+                          <div className="mb-0.5 flex items-center justify-between text-slate-600">
+                            <span className="truncate font-medium">{sp.label}</span>
+                            <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                              {sp.duration_ms.toFixed(1)} ms
+                            </span>
+                          </div>
+                          <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                            <div
+                              className={`absolute top-0 bottom-0 rounded-full ${barCls}`}
+                              style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </>
         )}
       </div>

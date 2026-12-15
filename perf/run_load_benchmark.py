@@ -311,6 +311,7 @@ async def run_all(args: argparse.Namespace) -> None:
             env["OPENCHA_DATABASE_URL"] = f"sqlite:///{temp_db_file.as_posix()}"
             env["OPENCHA_EMBEDDING_MODE"] = "deterministic"
             env["OPENCHA_CHROMA_EPHEMERAL"] = "true"
+            env["OPENCHA_RATE_LIMIT_ENABLED"] = "false"
             base_url = f"http://127.0.0.1:{args.port}"
             proc = subprocess.Popen(
                 [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(args.port), "--log-level", "warning"],

@@ -1,16 +1,20 @@
 /** Component C01: Conversational Health Consultation & Clarification Workspace (UC_02 / UC_05) */
 import React, { useEffect, useRef, useState } from "react";
-import { Bot, Eye, PauseCircle, Send, ShieldAlert, Sparkles, User as UserIcon } from "lucide-react";
-import type { ChatMessageItem, PatientSummary } from "../services/types";
+import { Bot, Eye, History, PauseCircle, PlusCircle, Send, ShieldAlert, Sparkles, User as UserIcon } from "lucide-react";
+import type { ChatMessageItem, ChatSessionItem, PatientSummary } from "../services/types";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 
 interface Props {
   patient: PatientSummary;
   messages: ChatMessageItem[];
+  sessions: ChatSessionItem[];
+  activeSessionId: string | null;
   isStreaming: boolean;
   activeTraceId: string | null;
   hitlConfirmHighRisk: boolean;
   onToggleHitlConfirm: (enabled: boolean) => void;
+  onSelectSession: (sessionId: string) => void;
+  onNewSession: () => void;
   onSendMessage: (msg: string) => void;
   onInspectTrace: (traceId: string) => void;
 }
@@ -45,10 +49,14 @@ const QUICK_PROMPTS = [
 export const ChatWorkspace: React.FC<Props> = ({
   patient,
   messages,
+  sessions,
+  activeSessionId,
   isStreaming,
   activeTraceId,
   hitlConfirmHighRisk,
   onToggleHitlConfirm,
+  onSelectSession,
+  onNewSession,
   onSendMessage,
   onInspectTrace,
 }) => {
@@ -87,23 +95,57 @@ export const ChatWorkspace: React.FC<Props> = ({
           </div>
           <p className="mt-0.5 text-xs text-slate-500">{patient.baseline_notes}</p>
         </div>
-        <label
-          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
-            hitlConfirmHighRisk
-              ? "border-amber-300 bg-amber-50 text-amber-900"
-              : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-          }`}
-          title="开启后，当检出高危用药冲突时 LangGraph 将通过 interrupt() 挂起 Checkpoint 等待人工确认"
-        >
-          <input
-            type="checkbox"
-            checked={hitlConfirmHighRisk}
-            onChange={(e) => onToggleHitlConfirm(e.target.checked)}
-            className="h-3.5 w-3.5 accent-amber-600"
-          />
-          <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
-          <span>高危用药 HITL 断点</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {sessions.length > 0 && (
+            <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]">
+              <History className="h-3.5 w-3.5 text-slate-500" />
+              <select
+                value={activeSessionId || ""}
+                disabled={isStreaming}
+                onChange={(e) => {
+                  if (e.target.value) onSelectSession(e.target.value);
+                  else onNewSession();
+                }}
+                className="max-w-[180px] bg-transparent font-medium text-slate-700 outline-none"
+                title="切换历史持久化会话（支持恢复 HITL 断点）"
+              >
+                <option value="">当前新会话</option>
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.is_interrupted ? "⏸[断点] " : ""}
+                    {s.title} ({s.message_count}条)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={isStreaming}
+            onClick={onNewSession}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <PlusCircle className="h-3.5 w-3.5 text-teal-700" />
+            新会话
+          </button>
+          <label
+            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+              hitlConfirmHighRisk
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+            }`}
+            title="开启后，当检出高危用药冲突时 LangGraph 将通过 interrupt() 挂起 Checkpoint 等待人工确认"
+          >
+            <input
+              type="checkbox"
+              checked={hitlConfirmHighRisk}
+              onChange={(e) => onToggleHitlConfirm(e.target.checked)}
+              className="h-3.5 w-3.5 accent-amber-600"
+            />
+            <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+            <span>高危用药 HITL 断点</span>
+          </label>
+        </div>
       </div>
 
       {/* Messages Area */}

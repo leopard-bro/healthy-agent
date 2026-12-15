@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth_routes, chat_routes, patient_routes, report_routes, tool_routes, trace_routes
+from app.api import auth_routes, chat_routes, metrics_routes, patient_routes, report_routes, tool_routes, trace_routes
 from app.config import settings
+from app.gateway.rate_limiter import ProductionGatewayMiddleware
 from app.memory.rag_engine import rag_engine
 from app.memory.redis_cache import cache_adapter
 from app.models.database import SessionLocal, active_db_backend, init_db
@@ -40,6 +41,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(ProductionGatewayMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -54,6 +56,7 @@ app.include_router(chat_routes.router)
 app.include_router(trace_routes.router)
 app.include_router(tool_routes.router)
 app.include_router(report_routes.router)
+app.include_router(metrics_routes.router)
 
 
 @app.get("/api/health", tags=["System"])

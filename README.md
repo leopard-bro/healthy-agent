@@ -1,27 +1,83 @@
-# openCHA-CN：基于 LangGraph + FastMCP + Hybrid RAG 的可解释对话式健康智能体系统
+# openCHA-CN：基于 LangGraph + FastMCP + Hybrid RAG 的可解释对话式健康智能体
 
-> **基于 openCHA 参考架构与国家标准 GB/Z 242—2026《人工智能 智能体技术要求》构建的企业级对话式临床健康辅助智能体**
-> （同时作为中国地质大学（武汉）计算机学院《软件设计与体系结构》案例 46 工程实现）
+[![openCHA-CN CI](https://github.com/leopard-bro/healthy-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/leopard-bro/healthy-agent/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-StateGraph%20%2B%20HITL-1B365D)
+![FastMCP](https://img.shields.io/badge/MCP-FastMCP%20Stdio%20%2F%20HTTP-7C3AED)
+![React](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-## 核心架构亮点
+> **基于 openCHA 参考架构与国家标准 GB/Z 242—2026《人工智能 智能体技术要求》构建的企业级对话式临床健康辅助智能体**  
+> 集 **LangGraph 持久化 Checkpointer + `interrupt()` 人机协同断点**、**独立进程 FastMCP 临床工具生态**、**`bge-m3` + BM25 + RRF 混合检索**、**两层本地 PII 脱敏网关**、**Prometheus `/metrics` 与节点 Span 瀑布可观测性** 及 **70 题临床评测 / 50 并发压测基准** 于一体。
 
-1. **LangGraph `StateGraph` + 持久化 Checkpointer + 真实 `interrupt()` HITL（人机协同断点）**
-   - 显式编排 `pii_guard → intent_clarifier → clarify_hitl (interrupt) → plan_dag → stage1_parallel_tools → high_risk_confirm_hitl (interrupt) → stage2_dependent_tools → synthesize_llm → reflection_guardrail`。
-   - 自研兼容 PostgreSQL / SQLite 的 `SQLAlchemyCheckpointSaver`（采用 **Write-Coalescing 合并写 + 中断即刻落盘**，消除逐节点写放大，在保持重启断电可恢复的同时使全链路测试提速 11 倍）。
-   - 支持 **模糊意图澄清断点** 与 **高危用药相互作用人工确认断点**（`POST /api/chat/resume` 与 `GET /api/chat/sessions/{id}/checkpoint`），服务重启后可原地恢复图执行。
-2. **LLM Structured Output 动态规划 + 真流式 SSE 生成 + 熔断降级**
-   - 通过 `openai.AsyncOpenAI` 统一适配本地 **Ollama (`qwen3:8b`)** 及任意 OpenAI 兼容模型（DeepSeek / Qwen 等），支持 JSON Schema 结构化工具动态路由、逐 token SSE 流式输出（`token_delta`）以及急危重症红旗（胸痛/呼吸困难/中风征兆）100% 确定性安全短回路。
-3. **独立进程 `FastMCP` 临床专科工具服务（官方 `mcp` SDK 跨进程 Stdio / Streamable HTTP）**
-   - 独立进程服务 [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py) 基于官方 `FastMCP` 暴露 3 个零 PII 临床专科计算器：
-     - `bmi_cvd_risk_calculator`（10 年心血管代谢风险分层）
-     - `egfr_ckd_calculator`（CKD-EPI 2021 无种族修正肾小球滤过率 + 二甲双胍/ARB 安全阈值）
-     - `dash_sodium_budget_planner`（高血压 DASH 限盐与钾镁每日预算规划）
-   - 后端通过官方 `mcp.ClientSession` + `mcp.client.stdio.stdio_client` 实现真实跨进程发现与调用，并提供 `Dockerfile` 纳入 `docker-compose.yml` 独立容器编排。
-4. **ChromaDB 语义向量（`bge-m3`）+ Okapi BM25 + RRF 混合检索（50 条中文权威临床指南）**
-   - 通过 Reciprocal Rank Fusion 融合稠密语义检索与稀疏关键词检索，并设置相关性阈值实现超纲问题严谨拒答（0 编造幻觉）。
-5. **两层本地 PII 隐私脱敏网关（精度正则 + 中文上下文 NER + 临床白名单防误杀）**
-   - 覆盖姓名、身份证、手机号、固话、医保/住院号、邮箱、住址，以及非结构化文本中的 **家属/联系人姓名、主治医师姓名、医院与科室名称**。
-   - 内置 **临床白名单防误杀机制**（避免把“高血压/高血脂/白细胞/二甲双胍/148/92mmHg”误判为人名或敏感字段），遵循 Fail-Closed 原则且出境映射仅存活于请求级瞬时内存，绝不落盘至 Checkpoint。
+---
+
+## 系统架构全景
+
+```mermaid
+flowchart LR
+    U["前端临床工作台<br/>React 18 + TS + Recharts<br/>会话恢复 / HITL / Span 瀑布 / 监控台"] -->|JWT + SSE + X-Request-ID| GW["API 安全网关<br/>RBAC · 滑动窗口限流(429)<br/>OWASP 安全头 · Prometheus /metrics"]
+    GW --> PII["两层本地 PII 脱敏网关<br/>正则 + 中文上下文 NER + 临床白名单<br/>Fail-Closed · 27.9k docs/s"]
+    PII --> LG["LangGraph StateGraph 协调器<br/>SQLAlchemyCheckpointer (Write-Coalescing)<br/>interrupt() 意图澄清 / 高危用药断点"]
+    LG --> S1["阶段 1 并发采集 (asyncio.gather)"]
+    S1 --> T1["EHR 时序体征<br/>PG / SQLite WAL"]
+    S1 --> T2["Hybrid RAG (50篇指南)<br/>ChromaDB(bge-m3) + BM25 + RRF"]
+    S1 --> T3["用药相互作用核查"]
+    S1 --> S2["阶段 2 确定性计算与外部协议"]
+    S2 --> T4["本地趋势统计沙箱 & 健康报告"]
+    S2 --> MCP["独立进程 FastMCP Server<br/>Stdio / Streamable HTTP<br/>CVD风险 · eGFR · DASH限盐"]
+    S2 --> LLM["AsyncOpenAI 流式循证生成<br/>Ollama qwen3:8b / DeepSeek + 离线熔断"]
+    LLM --> REF["反思安全护栏 (C09)<br/>幻觉改写 · 免责声明 · Span 瀑布落库"]
+```
+
+<details>
+<summary>点击展开详细分层逻辑视图与运行时序图（SAD 架构视图）</summary>
+
+![分层与微内核逻辑架构视图](./docs/assets/arch_overview.png)
+
+![多阶段并发编排与隐私保护运行时序](./docs/assets/runtime_sequence.png)
+
+</details>
+
+---
+
+## 实机交互界面展示
+
+### 1. 智能健康咨询、实时轨迹溯源与 OpenTelemetry 节点耗时瀑布图（Span Waterfall）
+支持 **历史持久化会话切换**、**高危用药 `interrupt()` HITL 断点开关**、**本地两层 PII 脱敏审计** 以及 **7 节点毫秒级 Span 瀑布图**：
+
+![智能对话与节点耗时瀑布图](./docs/assets/ui_chat_waterfall.png)
+
+### 2. 生产级可观测性监控台与 Prometheus `/metrics`
+内置 **KPI 延迟/脱敏/HITL 卡片**、**微内核 & FastMCP 工具调用频次柱状图**、**意图分布与 PII 实体明细**、**最近执行轨迹一键瀑布回放** 以及标准 **Prometheus 0.0.4 `/metrics` 暴露端点**：
+
+![生产级可观测性与 Prometheus 监控台](./docs/assets/ui_observability.png)
+
+### 3. 微内核插件治理与独立进程 FastMCP (Stdio / HTTP) 一键热发现
+管理员可一键握手独立子进程 [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py)，通过官方 `mcp.ClientSession` + `stdio_client` 动态注册 3 个零 PII 临床专科计算器：
+
+![微内核插件治理与独立进程 FastMCP 热发现](./docs/assets/ui_fastmcp_plugins.png)
+
+---
+
+## 核心工程特性一览（P0 + P1 + P2）
+
+1. **LangGraph `StateGraph` + 持久化 Checkpointer + 原生 `interrupt()` HITL**
+   - 显式状态图编排 `pii_guard → intent_clarifier → clarify_hitl (interrupt) → plan_dag → stage1_parallel_tools → high_risk_confirm_hitl (interrupt) → stage2_dependent_tools → synthesize_llm → reflection_guardrail`。
+   - 自研兼容 PostgreSQL / SQLite 的 `SQLAlchemyCheckpointSaver`（**中断即刻落盘 + 回合尾合并写 Write-Coalescing**），支持进程重启后通过 `POST /api/chat/resume`（`Command(resume=...)`）原地恢复图执行；历史会话标题自动脱敏且支持前端一键切换恢复。
+2. **独立进程 `FastMCP` 临床专科工具生态（官方 `mcp` SDK 跨进程 Stdio / Streamable HTTP）**
+   - [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py) 作为独立进程/容器暴露 3 个零 PII 临床计算器：`bmi_cvd_risk_calculator`（10 年心血管风险）、`egfr_ckd_calculator`（CKD-EPI 2021 无种族修正 eGFR + 二甲双胍/ARB 阈值）、`dash_sodium_budget_planner`（高血压 DASH 限盐预算）。
+   - 后端通过官方 `mcp.ClientSession` + `mcp.client.stdio.stdio_client` 完成真实跨进程发现与调用，并提供独立 `Dockerfile` 纳入 `docker-compose.yml` 五容器编排。
+3. **LLM Structured Output 动态规划 + `bge-m3`/BM25/RRF 混合 RAG + 真流式 SSE**
+   - 统一适配本地 **Ollama (`qwen3:8b`)** 及 OpenAI 兼容模型（DeepSeek / Qwen 等），支持 JSON Schema 工具规划、逐 token 流式推送（`token_delta`）、急危重症红旗（胸痛/呼吸困难/中风征兆）100% 确定性短回路以及 8s 超时熔断本地确定性回退。
+   - ChromaDB 语义向量（`bge-m3` CPU 异构隔离释放 1.2GB 显存）+ Okapi BM25 + RRF 混合检索 50 篇权威中文指南，超纲问题自动触发严谨拒答。
+4. **两层本地 PII 隐私脱敏网关（精度正则 + 中文上下文 NER + 临床白名单）**
+   - 覆盖证件、手机/固话、医保/住院号、邮箱、详细住址及非结构化文本中的 **家属/联系人姓名、主治医师姓名、医院与科室名称**。
+   - 临床白名单保护“高血压/高血脂/白细胞/二甲双胍/148/92mmHg/三甲医院”等医学术语 **0% 误杀**；可逆映射仅存活于请求级瞬时内存，严禁落盘至 Checkpoint。
+5. **生产级可观测性与安全网关加固**
+   - 标准 **Prometheus 0.0.4 `/metrics`** 暴露请求延迟直方图、工具调用与耗时、PII 脱敏实体分布、HITL 挂起/恢复计数、护栏改写及 Checkpointer 持久化指标，配套 `/api/metrics/summary` 与每条轨迹的 **节点 Span 瀑布图**。
+   - **滑动窗口限流中间件（429 + `Retry-After`）**、`X-Request-ID` 链路关联、`X-Process-Time-Ms` 与 OWASP 安全响应头（`nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy`）。
 
 ---
 
@@ -47,7 +103,7 @@
 
 ### 2. 高并发压测与 DAG 并发消融（[完整压测报告](./eval/results/LOAD_TEST_REPORT.md)）
 
-> 单进程 `uvicorn` + SQLite WAL (`NullPool`) + Write-Coalescing Checkpointer（`OPENCHA_LLM_MODE=offline` 隔离模型抖动，精准测量框架编排吞吐上限）
+> 单进程 `uvicorn` + SQLite WAL (`NullPool`) + Write-Coalescing Checkpointer（`OPENCHA_LLM_MODE=offline` 隔离模型推理抖动，精准测量框架编排吞吐上限）
 
 | 接口 / 基准项 | 并发数 | 成功率 | 吞吐量 (QPS) | P50 (ms) | P99 (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -57,7 +113,7 @@
 | Stage-1 三源并发 DAG（`asyncio.gather` vs 串行） | 8 轮消融 | **100%** | **2.27x 加速比** | `123.3ms` vs `280.3ms` | 延迟降低 **-56.0%** |
 | 两层 PII 脱敏网关（正则 + NER + 白名单） | 1,000 篇 | **100%** | **27,951.5 docs/s** | **0.03 ms** | **0.09 ms** |
 
-> **压测实战调优记录**：在 30/50 并发压测中先后定位并修复了两个生产级隐患——（1）LangGraph 逐节点落盘写放大导致 SQLite 锁竞争，引入 **Write-Coalescing** 与 O(1) 聚合查询后 13 项集成测试耗时从 `72.5s` 降至 **`6.59s`**；（2）`async` 路由下 SQLAlchemy 默认 `QueuePool(5+10=15)` 引发事件循环连接池饥饿阻塞，通过 SQLite `NullPool` 与 PostgreSQL 连接池扩容实现 50 并发 **100% 成功率**。
+> **压测实战调优记录**：在 30/50 并发压测中先后定位并修复了两个真实生产隐患——（1）LangGraph 逐节点写 Checkpoint 引发 SQLite 写放大与 `/api/health` 读取整表 blob，优化为 **Write-Coalescing 合并写 + O(1) SQL 聚合** 后，集成测试耗时从 `72.5s` 压缩至 **`6.6s~8.6s`**（提速 **10x+**）；（2）`async` 路由下 SQLAlchemy 默认 `QueuePool(5+10=15)` 引发事件循环连接池饥饿阻塞，通过 SQLite `NullPool` 与 PostgreSQL 连接池扩容实现 50 并发 **100% 成功率**。
 
 ---
 
@@ -65,25 +121,28 @@
 
 ```text
 opencha-project/
+├── .github/workflows/ci.yml      # GitHub Actions CI（16 项 Pytest + Frontend Build + Docker Compose 校验）
 ├── docker-compose.yml            # PostgreSQL 16 + Redis 7 + FastMCP + FastAPI + Nginx 五容器编排
+├── LICENSE                       # MIT License
 ├── start_dev.ps1                 # Windows 本地一键启动脚本
+├── docs/assets/                  # 架构逻辑/时序图与实机交互截图
 ├── backend/
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── app/
-│       ├── api/                  # REST / SSE / HITL 断点恢复 (/api/chat/resume) / MCP 治理路由
-│       ├── gateway/              # C05 JWT+RBAC 安全网关 / C06 两层 PII 脱敏引擎 (Regex+NER+白名单)
-│       ├── orchestrator/         # C07~C10 LangGraph StateGraph、SQLAlchemyCheckpointer、AsyncOpenAI 流式适配器
-│       ├── tools/                # C11~C12 微内核插件注册表、并发沙箱、官方 MCP Stdio/HTTP 客户端适配层
+│       ├── api/                  # REST / SSE / HITL 断点恢复 / Prometheus /metrics & 可观测性汇总路由
+│       ├── gateway/              # C05 JWT+RBAC / 滑动窗口限流与安全头 / Prometheus 采集器 / C06 两层 PII 网关
+│       ├── orchestrator/         # C07~C10 LangGraph StateGraph、SQLAlchemyCheckpointer、Span 采集、AsyncOpenAI 适配器
+│       ├── tools/                # C11~C12 微内核注册表、并发沙箱、官方 MCP Stdio/HTTP 客户端适配层
 │       ├── memory/               # C13 Redis/TTL 缓存、会话记忆、ChromaDB(bge-m3)+BM25+RRF 混合 RAG
-│       ├── models/               # C14 PostgreSQL/SQLite 自动适配引擎与 11 张 ORM 实体表（含 Checkpoint 快照表）
-│       └── seed/                 # 50 条权威中文临床指南、3 名慢病模拟患者与 3 角色 RBAC 账号
+│       ├── models/               # C14 PostgreSQL/SQLite(NullPool) 引擎与 11 张 ORM 实体表
+│       └── seed/                 # 50 篇权威中文临床指南、3 名慢病模拟患者与 3 角色 RBAC 账号
 ├── mcp-server/
 │   ├── clinical_mcp_server.py    # 独立进程 FastMCP 临床计算服务（支持 stdio 与 streamable-http）
 │   ├── Dockerfile
 │   └── requirements.txt
-├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（含 HITL 断点开关与独立 MCP 发现台）
+├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（含监控台、Span 瀑布、会话恢复与 HITL）
 ├── eval/
 │   ├── dataset.json              # 70 条黄金临床评测数据集（RAG + PII + Agent）
 │   ├── run_eval.py               # 自动化评测与消融实验脚本
@@ -92,7 +151,7 @@ opencha-project/
 │   ├── locustfile.py             # Locust 标准临床工作台混合流量压测脚本
 │   └── run_load_benchmark.py     # 零依赖 10/30/50 并发 + DAG 消融自动化压测脚本
 └── tests/
-    └── test_opencha_architecture.py  # 13 项全链路自动化测试（UC_01~UC_08 + P1 Checkpointer/HITL/FastMCP/NER）
+    └── test_opencha_architecture.py  # 16 项全链路自动化测试（P0+P1+P2 全覆盖）
 ```
 
 ---
@@ -103,9 +162,9 @@ opencha-project/
 ```bash
 docker compose up --build
 ```
-访问 `http://localhost:5173` 进入临床工作台，后端 OpenAPI 文档位于 `http://localhost:8000/docs`，独立 FastMCP Streamable HTTP 位于 `http://localhost:8010/mcp`。
+访问 `http://localhost:5173` 进入临床工作台，后端 OpenAPI 位于 `http://localhost:8000/docs`，Prometheus 指标位于 `http://localhost:8000/metrics`，独立 FastMCP Streamable HTTP 位于 `http://localhost:8010/mcp`。
 
-### 方式 B：本机零容器快速运行（支持本地 Ollama `qwen3:8b` / `bge-m3` 或纯离线确定性回退）
+### 方式 B：本机零容器快速运行（自动接入本地 Ollama `qwen3:8b` / `bge-m3` 或纯离线确定性回退）
 ```powershell
 # 1. 启动后端
 cd backend
@@ -120,14 +179,14 @@ npm run dev
 
 ### 运行全量测试、评测与压测
 ```powershell
-# 运行 13 项全量架构与 P1 集成测试（Checkpointer 重启恢复 / HITL / 跨进程 FastMCP / 两层 PII）
+# 运行 16 项全链路测试（Checkpointer 重启恢复 / HITL / 跨进程 FastMCP / 两层 PII / Prometheus / 限流）
 $env:OPENCHA_LLM_MODE='offline'; $env:OPENCHA_EMBEDDING_MODE='deterministic'; $env:OPENCHA_CHROMA_EPHEMERAL='true'
 pytest tests -v
 
-# 运行 70 条黄金评测集与 RAG 消融（自动接入本地 Ollama 或离线模式）
+# 运行 70 条黄金评测集与 RAG 消融
 python eval/run_eval.py
 
-# 运行 10/30/50 并发与 DAG 消融压测基准（自动拉起隔离压测实例）
+# 运行 10/30/50 并发与 DAG 消融压测基准
 python perf/run_load_benchmark.py --spawn-server --port 8019
 
 # 或使用 Locust 运行自定义长时压测
@@ -135,6 +194,6 @@ locust -f perf/locustfile.py --host http://127.0.0.1:8000 --headless -u 50 -r 10
 ```
 
 ### 演示角色账号（登录页支持一键填充）
-- **患者角色**：`patient_zhang` / `123456`（仅可访问本人档案，验证 RBAC 隔离与 HITL 断点）
-- **健康管理师**：`doctor_lin` / `123456`（跨患者复核、报告生成与执行轨迹溯源审计）
+- **患者角色**：`patient_zhang` / `123456`（仅可访问本人档案，验证 RBAC 隔离、历史会话与 HITL 断点）
+- **健康管理师**：`doctor_lin` / `123456`（跨患者复核、报告生成、执行轨迹瀑布溯源与监控台）
 - **系统管理员**：`admin` / `admin123`（全权限 + 微内核插件热启停 + 一键发现独立进程 FastMCP 工具）

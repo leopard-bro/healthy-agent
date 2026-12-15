@@ -5,12 +5,12 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.gateway.auth import assert_patient_access, get_current_user
 from app.models.database import get_db
-from app.models.entities import ChatMessage, ChatSession, User
+from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, LangGraphCheckpointSnapshot, User
 from app.models.schemas import ChatResumeRequest, ChatTurnRequest
 from app.orchestrator.core import orchestrator_core
 
@@ -113,11 +113,27 @@ def list_sessions(
         .limit(20)
     )
     rows = list(db.scalars(stmt).all())
+    session_ids = [s.id for s in rows]
+    interrupted_map: dict[str, bool] = {}
+    msg_counts: dict[str, int] = {}
+    if session_ids:
+        ckpts = db.scalars(
+            select(LangGraphCheckpointSnapshot).where(LangGraphCheckpointSnapshot.thread_id.in_(session_ids))
+        ).all()
+        interrupted_map = {c.thread_id: bool(c.is_interrupted) for c in ckpts}
+        cnt_rows = db.execute(
+            select(ChatMessage.session_id, func.count(ChatMessage.id))
+            .where(ChatMessage.session_id.in_(session_ids))
+            .group_by(ChatMessage.session_id)
+        ).all()
+        msg_counts = {str(sid): int(cnt) for sid, cnt in cnt_rows}
     return [
         {
             "id": s.id,
             "patient_id": s.patient_id,
             "title": s.title,
+            "is_interrupted": interrupted_map.get(s.id, False),
+            "message_count": msg_counts.get(s.id, 0),
             "updated_at": s.updated_at.isoformat() if s.updated_at else None,
         }
         for s in rows
@@ -150,15 +166,29 @@ def get_session_messages(
     assert_patient_access(user, sess.patient_id)
     stmt = select(ChatMessage).where(ChatMessage.session_id == session_id).order_by(ChatMessage.id.asc())
     msgs = list(db.scalars(stmt).all())
-    return [
-        {
-            "id": m.id,
-            "role": m.role,
-            "content": m.content,
-            "trace_id": m.trace_id,
-            "follow_ups": m.follow_ups or [],
-            "clarification_options": m.clarification_options or [],
-            "created_at": m.created_at.isoformat() if m.created_at else None,
-        }
-        for m in msgs
-    ]
+    trace_ids = [m.trace_id for m in msgs if m.trace_id]
+    traces_by_id: dict[str, ExecutionTrace] = {}
+    if trace_ids:
+        t_rows = db.scalars(select(ExecutionTrace).where(ExecutionTrace.trace_id.in_(trace_ids))).all()
+        traces_by_id = {t.trace_id: t for t in t_rows}
+    out = []
+    for m in msgs:
+        tr = traces_by_id.get(m.trace_id) if m.trace_id else None
+        refl = (tr.reflection or {}) if tr else {}
+        out.append(
+            {
+                "id": str(m.id),
+                "role": m.role,
+                "content": m.content,
+                "trace_id": m.trace_id,
+                "follow_ups": m.follow_ups or [],
+                "clarification_options": m.clarification_options or [],
+                "citations": refl.get("citations") or [],
+                "engine_mode": tr.engine_mode if tr else None,
+                "interrupted": bool(refl.get("hitl_interrupted")),
+                "interrupt_type": refl.get("interrupt_type"),
+                "total_latency_ms": tr.total_latency_ms if tr else None,
+                "created_at": m.created_at.isoformat() if m.created_at else None,
+            }
+        )
+    return out

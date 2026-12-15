@@ -1,9 +1,12 @@
 /** Typed JWT REST API client matching backend/app/api/* endpoints */
 import type {
+  ChatMessageItem,
+  ChatSessionItem,
   DemoAccount,
   ExecutionTraceDetail,
   HealthProbeInfo,
   HealthReportItem,
+  ObservabilitySummary,
   PatientSummary,
   ToolMetadata,
   UserInfo,
@@ -108,6 +111,12 @@ export const apiClient = {
       body: JSON.stringify(payload),
     }),
 
+  listSessions: (patientId: string) =>
+    apiFetch<ChatSessionItem[]>(`/api/chat/sessions?patient_id=${patientId}`),
+
+  getSessionMessages: (sessionId: string) =>
+    apiFetch<ChatMessageItem[]>(`/api/chat/sessions/${sessionId}/messages`),
+
   getCheckpointStatus: (sessionId: string) =>
     apiFetch<{
       thread_id: string;
@@ -116,6 +125,14 @@ export const apiClient = {
       interrupts: Record<string, unknown>[];
       checkpoint_id: string | null;
     }>(`/api/chat/sessions/${sessionId}/checkpoint`),
+
+  getObservabilitySummary: () => apiFetch<ObservabilitySummary>("/api/metrics/summary"),
+
+  getPrometheusMetricsText: async (): Promise<string> => {
+    const resp = await fetch("/metrics");
+    if (!resp.ok) throw new Error(`拉取 Prometheus /metrics 失败 (${resp.status})`);
+    return resp.text();
+  },
 
   listReports: (patientId: string) => apiFetch<HealthReportItem[]>(`/api/reports?patient_id=${patientId}`),
 

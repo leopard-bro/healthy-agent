@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   FileText,
+  Gauge,
   HeartPulse,
   LogOut,
   MessageSquare,
@@ -11,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { ChatWorkspace } from "./components/ChatWorkspace";
+import { ObservabilityDashboard } from "./components/ObservabilityDashboard";
 import { PluginManager } from "./components/PluginManager";
 import { ReportModal } from "./components/ReportModal";
 import { TraceInspector } from "./components/TraceInspector";
@@ -19,6 +21,7 @@ import { apiClient, getStoredToken, setStoredToken } from "./services/apiClient"
 import { streamChatTurn } from "./services/sseStream";
 import type {
   ChatMessageItem,
+  ChatSessionItem,
   DemoAccount,
   ExecutionTraceDetail,
   HealthProbeInfo,
@@ -31,7 +34,7 @@ import type {
   VitalPoint,
 } from "./services/types";
 
-type ActiveTab = "chat" | "vitals" | "reports" | "plugins";
+type ActiveTab = "chat" | "vitals" | "reports" | "plugins" | "observability";
 
 export default function App() {
   const [user, setUser] = useState<UserInfo | null>(null);
@@ -52,6 +55,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("chat");
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<ChatSessionItem[]>([]);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [liveStageLabel, setLiveStageLabel] = useState<string | null>(null);
@@ -95,9 +99,14 @@ export default function App() {
 
   const loadPatientDetails = useCallback(async (pid: string) => {
     if (!pid) return;
-    const [vts, rpts] = await Promise.all([apiClient.getVitals(pid, 30), apiClient.listReports(pid)]);
+    const [vts, rpts, sessList] = await Promise.all([
+      apiClient.getVitals(pid, 30),
+      apiClient.listReports(pid),
+      apiClient.listSessions(pid).catch(() => []),
+    ]);
     setVitals(vts);
     setReports(rpts);
+    setSessions(sessList);
     setSelectedReportId(rpts[0]?.id ?? null);
   }, []);
 
@@ -141,6 +150,30 @@ export default function App() {
     } catch {
       // ignore
     }
+  };
+
+  const handleSelectSession = async (targetSid: string) => {
+    if (!targetSid || isStreaming) return;
+    try {
+      const restored = await apiClient.getSessionMessages(targetSid);
+      setSessionId(targetSid);
+      setMessages(restored);
+      const lastTrace = [...restored].reverse().find((m) => m.trace_id)?.trace_id;
+      if (lastTrace) {
+        apiClient.getTrace(lastTrace).then(setActiveTrace).catch(() => setActiveTrace(null));
+      } else {
+        setActiveTrace(null);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleNewSession = () => {
+    if (isStreaming) return;
+    setSessionId(null);
+    setMessages([]);
+    setActiveTrace(null);
   };
 
   const handleSendMessage = async (text: string) => {
@@ -256,8 +289,9 @@ export default function App() {
             setMessages((prev) =>
               hasStreamedToken ? prev.map((m) => (m.id === streamingMsgId ? finalMsg : m)) : [...prev, finalMsg]
             );
-            // Refresh reports & tool call stats silently
+            // Refresh reports, session list & tool call stats silently
             apiClient.listTools().then(setTools).catch(() => {});
+            apiClient.listSessions(selectedPatientId).then(setSessions).catch(() => {});
             if (d.report_id) {
               apiClient.listReports(selectedPatientId).then((rpts) => {
                 setReports(rpts);
@@ -444,6 +478,7 @@ export default function App() {
               { id: "vitals", label: "体征监测看板", icon: Activity },
               { id: "reports", label: "健康评估报告", icon: FileText },
               { id: "plugins", label: "微内核插件治理", icon: Wrench },
+              { id: "observability", label: "可观测性监控", icon: Gauge },
             ].map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -543,10 +578,14 @@ export default function App() {
                 <ChatWorkspace
                   patient={activePatient}
                   messages={messages}
+                  sessions={sessions}
+                  activeSessionId={sessionId}
                   isStreaming={isStreaming}
                   activeTraceId={activeTrace?.trace_id ?? null}
                   hitlConfirmHighRisk={hitlConfirmHighRisk}
                   onToggleHitlConfirm={setHitlConfirmHighRisk}
+                  onSelectSession={handleSelectSession}
+                  onNewSession={handleNewSession}
                   onSendMessage={handleSendMessage}
                   onInspectTrace={handleInspectTrace}
                 />
@@ -581,7 +620,7 @@ export default function App() {
                 generating={generatingReport}
               />
             </div>
-          ) : (
+          ) : activeTab === "plugins" ? (
             <div className="flex-1 overflow-hidden">
               <PluginManager
                 user={user}
@@ -589,6 +628,10 @@ export default function App() {
                 onToggleTool={handleToggleTool}
                 onRegisterMcp={handleRegisterMcp}
               />
+            </div>
+          ) : (
+            <div className="flex-1 overflow-hidden">
+              <ObservabilityDashboard onInspectTrace={handleInspectTrace} />
             </div>
           )}
         </main>

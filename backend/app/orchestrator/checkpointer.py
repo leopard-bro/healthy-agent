@@ -33,7 +33,12 @@ class SQLAlchemyCheckpointSaver(InMemorySaver):
         self._hydrated_threads: set[str] = set()
         self._db_lock = threading.Lock()
 
-    def persist_thread(self, thread_id: str, db: Session | None = None) -> None:
+    def persist_thread(
+        self,
+        thread_id: str,
+        db: Session | None = None,
+        is_interrupted: bool | None = None,
+    ) -> None:
         """Atomically persist a thread's latest checkpoint & interrupt writes to SQLAlchemy."""
         try:
             with self._db_lock:
@@ -46,11 +51,13 @@ class SQLAlchemyCheckpointSaver(InMemorySaver):
                 thread_writes = {
                     k: dict(v) for k, v in self.writes.items() if k[0] == thread_id
                 }
-                has_interrupt = any(
-                    w[1] == "__interrupt__"
-                    for wmap in thread_writes.values()
-                    for w in wmap.values()
-                )
+                if is_interrupted is not None:
+                    has_interrupt = bool(is_interrupted)
+                else:
+                    root_ckpts = thread_storage.get("") or {}
+                    latest_ckpt_id = max(root_ckpts.keys()) if root_ckpts else None
+                    latest_writes = thread_writes.get((thread_id, "", latest_ckpt_id), {}) if latest_ckpt_id else {}
+                    has_interrupt = any(w[1] == "__interrupt__" for w in latest_writes.values())
                 payload = pickle.dumps(
                     {
                         "storage": thread_storage,
@@ -161,7 +168,7 @@ class SQLAlchemyCheckpointSaver(InMemorySaver):
         self._hydrated_threads.add(thread_id)
         # Immediately persist HITL interrupt breakpoints for crash-recovery durability
         if any(channel == "__interrupt__" for channel, _ in writes):
-            self.persist_thread(thread_id, db=config.get("configurable", {}).get("db"))
+            self.persist_thread(thread_id, db=config.get("configurable", {}).get("db"), is_interrupted=True)
 
     async def aput_writes(
         self,

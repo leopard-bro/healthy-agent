@@ -503,3 +503,124 @@ def test_p1_standalone_fastmcp_stdio_cross_process(client: TestClient):
     assert len(dash_calls) == 1
     assert dash_calls[0]["status"] == "success"
 
+
+# ==================== P2 Production Observability & Hardening Suite ====================
+
+
+def test_p2_prometheus_metrics_and_observability_summary_and_spans(client: TestClient):
+    """Verify Prometheus /metrics exposition, /api/metrics/summary analytics, and per-node span waterfall."""
+    d_tok = _login(client, "doctor_lin", "123456")
+    p_tok = _login(client, "patient_zhang", "123456")
+    d_headers = {"Authorization": f"Bearer {d_tok}"}
+    p_headers = {"Authorization": f"Bearer {p_tok}"}
+
+    # 1. Execute a multi-tool turn and inspect OpenTelemetry-style node_spans in ExecutionTrace
+    r_turn = client.post(
+        "/api/chat/turn",
+        json={"patient_id": "p001", "message": "结合近14天血压和睡眠趋势分析早晨头晕的原因"},
+        headers=d_headers,
+    )
+    assert r_turn.status_code == 200
+    tid = r_turn.json()["final"]["trace_id"]
+    tr = client.get(f"/api/traces/{tid}", headers=d_headers).json()
+    spans = tr["reflection"].get("node_spans") or []
+    span_nodes = [s["node"] for s in spans]
+    assert {"pii_guard", "intent_clarifier", "plan_dag", "stage1_parallel_tools", "synthesize_llm", "reflection_guardrail"}.issubset(
+        set(span_nodes)
+    )
+    assert all(s["duration_ms"] > 0 for s in spans)
+
+    # 2. Verify standard Prometheus 0.0.4 /metrics endpoint
+    r_prom = client.get("/metrics")
+    assert r_prom.status_code == 200
+    assert "text/plain" in r_prom.headers.get("content-type", "")
+    prom_text = r_prom.text
+    for metric_name in (
+        "opencha_uptime_seconds",
+        "opencha_http_requests_total",
+        "opencha_http_request_duration_ms_bucket",
+        "opencha_agent_turns_total",
+        "opencha_tool_calls_total",
+        "opencha_checkpointer_threads",
+    ):
+        assert metric_name in prom_text, f"Missing Prometheus metric: {metric_name}"
+
+    # 3. Verify authenticated /api/metrics/summary JSON + RBAC scoping
+    r_sum_doc = client.get("/api/metrics/summary", headers=d_headers)
+    assert r_sum_doc.status_code == 200
+    doc_sum = r_sum_doc.json()
+    assert doc_sum["kpis"]["total_traces"] >= 1
+    assert len(doc_sum["tool_metrics"]) >= 5
+    assert len(doc_sum["recent_traces"]) >= 1
+    assert any(len(rt.get("node_spans") or []) >= 4 for rt in doc_sum["recent_traces"])
+
+    r_sum_pat = client.get("/api/metrics/summary", headers=p_headers)
+    assert r_sum_pat.status_code == 200
+    pat_sum = r_sum_pat.json()
+    assert all(rt["patient_id"] == "p001" for rt in pat_sum["recent_traces"])
+
+
+def test_p2_session_history_list_and_interrupt_status_restore(client: TestClient):
+    """Verify session history listing exposes HITL interrupt flag and message restoration preserves metadata."""
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    r_turn = client.post("/api/chat/turn", json={"patient_id": "p001", "message": "我最近不太舒服"}, headers=headers)
+    assert r_turn.status_code == 200
+    sid = r_turn.json()["final"]["session_id"]
+
+    r_list = client.get("/api/chat/sessions?patient_id=p001", headers=headers)
+    assert r_list.status_code == 200
+    sessions = r_list.json()
+    matched = next((s for s in sessions if s["id"] == sid), None)
+    assert matched is not None
+    assert matched["is_interrupted"] is True
+    assert matched["message_count"] >= 2
+
+    r_msgs = client.get(f"/api/chat/sessions/{sid}/messages", headers=headers)
+    assert r_msgs.status_code == 200
+    msgs = r_msgs.json()
+    assert len(msgs) >= 2
+    last_msg = msgs[-1]
+    assert last_msg["role"] == "assistant"
+    assert last_msg["interrupted"] is True
+    assert len(last_msg["clarification_options"]) >= 3
+
+
+def test_p2_sliding_window_rate_limiter_and_security_headers(client: TestClient):
+    """Verify OWASP security headers, request correlation ID, and 429 sliding-window enforcement."""
+    from app.gateway.rate_limiter import rate_limiter
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    orig_limit = rate_limiter.max_requests
+    orig_enabled = rate_limiter.enabled
+    try:
+        rate_limiter.enabled = True
+        rate_limiter.max_requests = 3
+        rate_limiter.reset()
+
+        for expected_rem in ("2", "1", "0"):
+            r_ok = client.get("/api/patients", headers=headers)
+            assert r_ok.status_code == 200
+            assert r_ok.headers.get("X-Content-Type-Options") == "nosniff"
+            assert r_ok.headers.get("X-Frame-Options") == "DENY"
+            assert r_ok.headers.get("X-Request-ID", "").startswith("req_")
+            assert r_ok.headers.get("X-RateLimit-Limit") == "3"
+            assert r_ok.headers.get("X-RateLimit-Remaining") == expected_rem
+
+        # 4th request within window must trigger 429 Too Many Requests
+        r_429 = client.get("/api/patients", headers=headers)
+        assert r_429.status_code == 429
+        assert int(r_429.headers.get("Retry-After", "0")) >= 1
+
+        # Exempt observability probes must stay reachable even when client is rate-limited
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/metrics").status_code == 200
+    finally:
+        rate_limiter.max_requests = orig_limit
+        rate_limiter.enabled = orig_enabled
+        rate_limiter.reset()
+
+

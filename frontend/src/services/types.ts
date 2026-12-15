@@ -49,6 +49,68 @@ export interface VitalPoint {
   notes: string;
 }
 
+export interface NodeSpanItem {
+  node: string;
+  label: string;
+  start_ms: number;
+  duration_ms: number;
+  status: string;
+}
+
+export interface ChatSessionItem {
+  id: string;
+  patient_id: string;
+  title: string;
+  is_interrupted: boolean;
+  message_count: number;
+  updated_at?: string | null;
+}
+
+export interface ObservabilitySummary {
+  uptime_seconds: number;
+  kpis: {
+    total_traces: number;
+    avg_turn_latency_ms: number;
+    p95_turn_latency_ms: number;
+    total_pii_masked: number;
+    total_guardrail_rewrites: number;
+    hitl_interrupts: number;
+    hitl_resumes: number;
+    http_requests_since_boot: number;
+    rate_limit_blocked: number;
+  };
+  checkpointer: {
+    backend: string;
+    persisted_threads: number;
+    interrupted_threads: number;
+  };
+  intent_distribution: { name: string; value: number }[];
+  engine_distribution: { name: string; value: number }[];
+  pii_entity_breakdown: { entity: string; count: number }[];
+  tool_metrics: {
+    tool_name: string;
+    display_name: string;
+    skill_group: string;
+    enabled: boolean;
+    call_count: number;
+    avg_latency_ms: number;
+  }[];
+  recent_traces: {
+    trace_id: string;
+    patient_id: string;
+    intent_type: string;
+    engine_mode: string;
+    total_latency_ms: number;
+    tool_count: number;
+    pii_masked: number;
+    hitl_interrupted: boolean;
+    hitl_resumed_from?: string | null;
+    node_spans: NodeSpanItem[];
+    created_at?: string | null;
+  }[];
+  prometheus_endpoint: string;
+}
+
 export interface ChatMessageItem {
   id: string;
   role: "user" | "assistant";
@@ -124,6 +186,7 @@ export interface ExecutionTraceDetail {
     hitl_resumed_from?: string | null;
     planner_mode?: string;
     ttft_ms?: number;
+    node_spans?: NodeSpanItem[];
   };
   total_latency_ms: number;
   created_at?: string;

@@ -13,8 +13,9 @@ from langgraph.types import Command, interrupt
 from sqlalchemy.orm import Session
 
 from app.gateway.pii_sanitizer import pii_sanitizer
+from app.gateway.telemetry import telemetry
 from app.memory.session_memory import session_memory
-from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, Patient, User
+from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, Patient, User, utcnow
 from app.orchestrator.checkpointer import SQLAlchemyCheckpointSaver
 from app.orchestrator.intent_clarifier import IntentAnalysis, intent_clarifier
 from app.orchestrator.llm_adapter import llm_adapter
@@ -231,7 +232,31 @@ class OrchestratorCore:
             return "abort"
         return "proceed"
 
+    def _record_node_span(
+        self,
+        config: RunnableConfig,
+        node_name: str,
+        label: str,
+        t_node_start: float,
+        status: str = "ok",
+    ) -> None:
+        cfg = config.get("configurable") or {}
+        spans = cfg.get("node_spans")
+        t_turn = float(cfg.get("t_start", t_node_start))
+        if isinstance(spans, list):
+            now = time.perf_counter()
+            spans.append(
+                {
+                    "node": node_name,
+                    "label": label,
+                    "start_ms": round(max(0.0, (t_node_start - t_turn) * 1000.0), 2),
+                    "duration_ms": round(max(0.1, (now - t_node_start) * 1000.0), 2),
+                    "status": status,
+                }
+            )
+
     async def _node_pii_guard(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         cfg = config["configurable"]
         db: Session = cfg["db"]
         patient = db.get(Patient, state["patient_id"])
@@ -239,6 +264,7 @@ class OrchestratorCore:
         san = pii_sanitizer.sanitize(state["raw_message"], known_names=known_names)
         # Keep reversible PII mapping strictly in transient request-scoped dict (never persisted to checkpoint!)
         cfg["pii_mapping"].update(san.mapping)
+        self._record_node_span(config, "pii_guard", "PII 隐私脱敏网关", t0)
         return {
             "sanitized_text": san.sanitized_text,
             "fail_closed": san.fail_closed_triggered,
@@ -252,6 +278,7 @@ class OrchestratorCore:
         }
 
     async def _node_intent_clarifier(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         cfg = config["configurable"]
         db: Session = cfg["db"]
         sid = state["session_id"]
@@ -269,6 +296,7 @@ class OrchestratorCore:
         if state.get("clarification_resolved"):
             intent.needs_clarification = False
             session_memory.set_pending_clarification(db, sid, None)
+        self._record_node_span(config, "intent_clarifier", "意图解析与红旗安检", t0)
         return {"history": history, "intent_dict": _intent_to_dict(intent)}
 
     async def _node_clarify_hitl(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
@@ -319,9 +347,11 @@ class OrchestratorCore:
         }
 
     async def _node_plan_dag(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         db: Session = config["configurable"]["db"]
         intent = _dict_to_intent(state["intent_dict"])
         stages = self.planner.build_plan(db, intent, state["sanitized_text"])
+        self._record_node_span(config, "plan_dag", "两阶段 DAG 拓扑规划", t0)
         return {
             "plan_stages_data": [
                 {"stage": s.stage, "label": s.label, "parallel": s.parallel, "tasks": s.tasks}
@@ -334,6 +364,7 @@ class OrchestratorCore:
         }
 
     async def _node_stage1_parallel(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         db: Session = config["configurable"]["db"]
         stages_data = state.get("plan_stages_data") or []
         stage1 = next((s for s in stages_data if s["stage"] == 1), None)
@@ -362,6 +393,7 @@ class OrchestratorCore:
             traces.append(td)
             new_traces.append(td)
 
+        self._record_node_span(config, "stage1_parallel_tools", "阶段 1 并发多源采集", t0)
         return {
             "stage_outputs": outputs,
             "tool_traces": traces,
@@ -400,6 +432,7 @@ class OrchestratorCore:
         }
 
     async def _node_stage2_dependent(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         db: Session = config["configurable"]["db"]
         stages_data = state.get("plan_stages_data") or []
         stage2 = next((s for s in stages_data if s["stage"] == 2), None)
@@ -428,6 +461,7 @@ class OrchestratorCore:
             traces.append(td)
             new_traces.append(td)
 
+        self._record_node_span(config, "stage2_dependent_tools", "阶段 2 沙箱计算与 MCP", t0)
         return {
             "stage_outputs": outputs,
             "tool_traces": traces,
@@ -436,6 +470,7 @@ class OrchestratorCore:
         }
 
     async def _node_synthesize_llm(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         if state.get("hitl_aborted"):
             med_out = (state.get("stage_outputs") or {}).get("medication_interaction_checker") or {}
             warnings = med_out.get("warnings") or []
@@ -446,6 +481,7 @@ class OrchestratorCore:
                 f"{lines}\n\n"
                 "**建议操作**：请携带在服药物清单直接咨询开方医师或临床药师，切勿自行合用或停药。"
             )
+            self._record_node_span(config, "synthesize_llm", "HITL 安全终止响应", t0, status="aborted")
             return {
                 "draft_content": abort_text,
                 "engine_mode": "hitl_safety_abort",
@@ -475,6 +511,7 @@ class OrchestratorCore:
                 llm_resp = item["response"]
 
         assert llm_resp is not None
+        self._record_node_span(config, "synthesize_llm", "大模型循证生成", t0)
         return {
             "draft_content": llm_resp.content,
             "engine_mode": llm_resp.engine_mode,
@@ -485,6 +522,7 @@ class OrchestratorCore:
         }
 
     async def _node_reflection_guardrail(self, state: AgentGraphState, config: RunnableConfig) -> dict[str, Any]:
+        t0 = time.perf_counter()
         cfg = config["configurable"]
         db: Session = cfg["db"]
         user: User = cfg["user"]
@@ -501,12 +539,26 @@ class OrchestratorCore:
         refl_meta["planner_mode"] = (state.get("intent_dict") or {}).get("planner_mode", "rule_based")
         if state.get("hitl_resumed_from"):
             refl_meta["hitl_resumed_from"] = state["hitl_resumed_from"]
+            telemetry.record_hitl_event(
+                "abort" if state.get("hitl_aborted") else "resume",
+                str(state["hitl_resumed_from"]),
+            )
 
         mapping = cfg.get("pii_mapping") or {}
         final_text = pii_sanitizer.restore_safe_salutation(refined, mapping)
         mapping.clear()
 
+        self._record_node_span(config, "reflection_guardrail", "反思校验与医疗护栏", t0)
+        refl_meta["node_spans"] = list(cfg.get("node_spans") or [])
+
         total_ms = max(1, int((time.perf_counter() - state["t_start"]) * 1000))
+        telemetry.record_agent_turn(
+            engine_mode=state["engine_mode"],
+            intent_type=(state.get("intent_dict") or {}).get("intent_type", "unknown"),
+            pii_entities=(state.get("pii_summary") or {}).get("entities") or [],
+            tool_traces=state.get("tool_traces") or [],
+            guardrail_rewrites=int(refl_meta.get("guardrail_rewrites") or 0),
+        )
         trace_row = ExecutionTrace(
             trace_id=state["trace_id"],
             session_id=sid,
@@ -532,6 +584,9 @@ class OrchestratorCore:
                 follow_ups=state.get("follow_ups") or [],
             )
         )
+        sess = db.get(ChatSession, sid)
+        if sess:
+            sess.updated_at = utcnow()
         db.commit()
         session_memory.append_turn_cache(sid, "assistant", final_text)
 
@@ -577,11 +632,13 @@ class OrchestratorCore:
         sess = db.get(ChatSession, session_id) if session_id else None
         if sess is None:
             session_id = session_id or f"sess_{patient_id}_{uuid.uuid4().hex[:8]}"
+            pat = db.get(Patient, patient_id)
+            title_san = pii_sanitizer.sanitize(message, known_names=[pat.name] if pat else []).sanitized_text
             sess = ChatSession(
                 id=session_id,
                 patient_id=patient_id,
                 user_id=user.id,
-                title=message[:28] + ("..." if len(message) > 28 else ""),
+                title=title_san[:28] + ("..." if len(title_san) > 28 else ""),
             )
             db.add(sess)
             db.commit()
@@ -592,12 +649,14 @@ class OrchestratorCore:
 
         # Build RunnableConfig carrying thread_id (Checkpointer key) & non-serializable runtime handles
         transient_pii_map: dict[str, str] = {}
+        node_spans: list[dict[str, Any]] = []
         run_config: RunnableConfig = {
             "configurable": {
                 "thread_id": session_id,
                 "db": db,
                 "user": user,
                 "pii_mapping": transient_pii_map,
+                "node_spans": node_spans,
                 "trace_id": trace_id,
                 "t_start": t_start,
             }
@@ -735,6 +794,22 @@ class OrchestratorCore:
             options = list(interrupt_payload.get("options") or [])
             total_ms = max(1, int((time.perf_counter() - t_start) * 1000))
             engine_tag = "clarifier_direct" if intr_type == "clarification" else "hitl_interrupt_paused"
+            node_spans.append(
+                {
+                    "node": "hitl_interrupt",
+                    "label": f"LangGraph interrupt() 断点挂起 ({intr_type})",
+                    "start_ms": round(max(0.0, (time.perf_counter() - t_start) * 1000.0 - 0.5), 2),
+                    "duration_ms": 0.5,
+                    "status": "interrupted",
+                }
+            )
+            telemetry.record_hitl_event("interrupt", intr_type)
+            telemetry.record_agent_turn(
+                engine_mode=engine_tag,
+                intent_type=last_intent_dict.get("intent_type", intr_type),
+                pii_entities=last_pii_summary.get("entities") or [],
+                tool_traces=last_tool_traces,
+            )
             refl = {
                 "passed": True,
                 "guardrail_rewrites": 0,
@@ -744,6 +819,7 @@ class OrchestratorCore:
                 "engine_mode": engine_tag,
                 "hitl_interrupted": True,
                 "interrupt_type": intr_type,
+                "node_spans": list(node_spans),
             }
             trace_row = ExecutionTrace(
                 trace_id=trace_id,
@@ -771,7 +847,7 @@ class OrchestratorCore:
                 )
             )
             db.commit()
-            self.checkpointer.persist_thread(session_id, db=db)
+            self.checkpointer.persist_thread(session_id, db=db, is_interrupted=True)
             session_memory.append_turn_cache(session_id, "assistant", prompt_text)
 
             yield {
@@ -803,7 +879,7 @@ class OrchestratorCore:
             }
             return
 
-        self.checkpointer.persist_thread(session_id, db=db)
+        self.checkpointer.persist_thread(session_id, db=db, is_interrupted=False)
 
         yield {
             "event": "final_answer",

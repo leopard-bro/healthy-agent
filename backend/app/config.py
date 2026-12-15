@@ -60,5 +60,9 @@ class Settings:
     embedding_num_gpu: int = int(os.getenv("OPENCHA_EMBEDDING_NUM_GPU", "0"))  # 0 = CPU-only to free 1.2GB VRAM for LLM
     embedding_timeout_sec: float = float(os.getenv("OPENCHA_EMBEDDING_TIMEOUT_SEC", "60.0"))
 
+    # Gateway Hardening (P2-2): Sliding-Window Rate Limiter
+    rate_limit_enabled: bool = os.getenv("OPENCHA_RATE_LIMIT_ENABLED", "true").lower() == "true"
+    rate_limit_rpm: int = int(os.getenv("OPENCHA_RATE_LIMIT_RPM", "240"))
+
 
 settings = Settings()
