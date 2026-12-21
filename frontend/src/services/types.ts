@@ -111,6 +111,26 @@ export interface ObservabilitySummary {
   prometheus_endpoint: string;
 }
 
+export interface ExecutionStepSummary {
+  key: string;
+  label: string;
+  detail?: string;
+}
+
+export interface LiveExecutionStep {
+  key: string;
+  label: string;
+  status: "pending" | "active" | "done";
+  detail?: string;
+}
+
+export interface ToastItem {
+  id: string;
+  title: string;
+  description?: string;
+  tone: "success" | "info" | "warning" | "error";
+}
+
 export interface ChatMessageItem {
   id: string;
   role: "user" | "assistant";
@@ -123,6 +143,7 @@ export interface ChatMessageItem {
   interrupted?: boolean;
   interrupt_type?: string | null;
   total_latency_ms?: number;
+  execution_steps?: ExecutionStepSummary[];
   created_at?: string;
 }
 

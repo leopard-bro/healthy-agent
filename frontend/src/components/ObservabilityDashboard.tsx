@@ -1,14 +1,17 @@
-/** Component C05: Production Observability, Telemetry & Prometheus /metrics Console (P2-1) */
+/** System Operations, Security & Traceability Dashboard — Glassmorphism Telemetry & Skeleton Loading */
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   BarChart3,
   Clock,
+  Cpu,
+  Database,
   Eye,
   Gauge,
   Lock,
   PauseCircle,
   RefreshCw,
+  Server,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
@@ -23,15 +26,25 @@ import {
   YAxis,
 } from "recharts";
 import { apiClient } from "../services/apiClient";
-import type { ObservabilitySummary } from "../services/types";
+import type { HealthProbeInfo, ObservabilitySummary } from "../services/types";
+import {
+  formatDuration,
+  formatEngineLabel,
+  formatIntentLabel,
+  formatPiiEntityName,
+  formatToolChartLabel,
+} from "../utils/humanize";
+import { SkeletonDashboard } from "./ui/HealthVisuals";
 
 interface Props {
+  healthInfo?: HealthProbeInfo | null;
+  onRefreshHealth?: () => void;
   onInspectTrace: (traceId: string) => void;
 }
 
-const INTENT_COLORS = ["#1B365D", "#0D9488", "#4F46E5", "#D97706", "#E11D48", "#64748B"];
+const INTENT_COLORS = ["#4f46e5", "#0d9488", "#0284c7", "#d97706", "#e11d48", "#64748b"];
 
-export const ObservabilityDashboard: React.FC<Props> = ({ onInspectTrace }) => {
+export const ObservabilityDashboard: React.FC<Props> = ({ healthInfo, onRefreshHealth, onInspectTrace }) => {
   const [summary, setSummary] = useState<ObservabilitySummary | null>(null);
   const [promText, setPromText] = useState<string>("");
   const [showProm, setShowProm] = useState(false);
@@ -40,6 +53,7 @@ export const ObservabilityDashboard: React.FC<Props> = ({ onInspectTrace }) => {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      onRefreshHealth?.();
       const [sum, prom] = await Promise.all([
         apiClient.getObservabilitySummary(),
         apiClient.getPrometheusMetricsText().catch(() => ""),
@@ -49,282 +63,349 @@ export const ObservabilityDashboard: React.FC<Props> = ({ onInspectTrace }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onRefreshHealth]);
 
   useEffect(() => {
     loadData().catch(() => {});
   }, [loadData]);
 
   if (!summary) {
-    return (
-      <div className="flex h-full items-center justify-center bg-slate-50 text-sm text-slate-400">
-        正在加载实时可观测性监控指标...
-      </div>
-    );
+    return <SkeletonDashboard />;
   }
 
   const { kpis, checkpointer } = summary;
+  const humanizedTools = summary.tool_metrics.map((t) => ({
+    ...t,
+    short_label: formatToolChartLabel(t.tool_name, t.display_name),
+  }));
+  const humanizedIntents = summary.intent_distribution.map((item) => ({
+    ...item,
+    label: formatIntentLabel(item.name),
+  }));
 
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-slate-50/70 p-5">
-      {/* Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#1B365D]">
-            <Gauge className="h-5 w-5 text-teal-700" />
-            生产级可观测性、轨迹瀑布与 Prometheus 监控台（P2）
-          </h2>
-          <p className="text-xs text-slate-500">
-            实时采集 FastAPI 延迟直方图、LangGraph 节点 Span 耗时、两层 PII 拦截统计与 Checkpointer 持久化状态
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowProm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Terminal className="h-3.5 w-3.5 text-indigo-700" />
-            {showProm ? "收起 Prometheus /metrics" : "查看 Prometheus /metrics"}
-          </button>
-          <button
-            type="button"
-            onClick={() => loadData()}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#142947] disabled:opacity-60"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            刷新指标
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards Row */}
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>全链路执行轨迹 / 延迟</span>
-            <Clock className="h-4 w-4 text-[#1B365D]" />
+    <div className="clinical-scroll h-full overflow-y-auto bg-transparent p-6 lg:p-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2.5 text-xl font-bold text-slate-900">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-md shadow-indigo-600/20">
+                <Gauge className="h-5 w-5" />
+              </div>
+              平台运行与安全监控
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              实时监控模型服务、隐私脱敏拦截、人工复核断点、工具调用频次与全链路审计轨迹
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#1B365D]">{kpis.total_traces}</span>
-            <span className="text-xs text-slate-500">次编排</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowProm((v) => !v)}
+              className="glass-pill inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs ring-1 ring-slate-200/70 transition hover:bg-white"
+            >
+              <Terminal className="h-4 w-4 text-indigo-600" />
+              {showProm ? "收起原始指标" : "Prometheus 原始指标"}
+            </button>
+            <button
+              type="button"
+              onClick={() => loadData()}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-violet-700 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              刷新数据
+            </button>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-slate-500">
-            Avg {kpis.avg_turn_latency_ms}ms · P95 {kpis.p95_turn_latency_ms}ms
-          </p>
         </div>
 
-        <div className="rounded-xl border border-rose-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>两层 PII 隐私拦截</span>
-            <Lock className="h-4 w-4 text-rose-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-rose-700">{kpis.total_pii_masked}</span>
-            <span className="text-xs text-slate-500">个敏感实体已脱敏</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            覆盖类型：{summary.pii_entity_breakdown.slice(0, 3).map((e) => e.entity).join(", ") || "暂无命中"}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-amber-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>HITL 断点 &amp; Checkpointer</span>
-            <PauseCircle className="h-4 w-4 text-amber-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-amber-700">
-              {kpis.hitl_interrupts} / {kpis.hitl_resumes}
+        {/* Glowing Infrastructure Health Telemetry Strip */}
+        {healthInfo && (
+          <div className="card-soft flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-sm">
+            <div className="flex flex-wrap items-center gap-5">
+              <span className="inline-flex items-center gap-2 font-semibold text-slate-800">
+                <Cpu className="h-4 w-4 text-indigo-600" />
+                推理模型：{formatEngineLabel(healthInfo.llm_mode)}
+              </span>
+              <span className="inline-flex items-center gap-2 text-slate-600">
+                <Database className="h-4 w-4 text-teal-600" />
+                向量库：{healthInfo.middleware.embedding_model || "本地索引"}（{healthInfo.middleware.vector_docs} 篇指南）
+              </span>
+              <span className="inline-flex items-center gap-2 text-slate-600">
+                <Server className="h-4 w-4 text-slate-500" />
+                存储：{healthInfo.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite WAL"} · 缓存：
+                {healthInfo.middleware.cache === "redis" ? "Redis" : "内存 TTL"}
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50/90 px-3.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80 tabular-nums">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              运行正常 · {summary.uptime_seconds}s
             </span>
-            <span className="text-xs text-slate-500">挂起 / 恢复</span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-slate-500">
-            DB 持久化线程 {checkpointer.persisted_threads} · 当前挂起 {checkpointer.interrupted_threads}
-          </p>
+        )}
+
+        {/* KPI Cards with Glass Hover & Icon Medallions */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="card-soft glass-card-hover rounded-3xl p-5">
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
+              <span>累计健康咨询次数</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/12 text-teal-600">
+                <Clock className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{kpis.total_traces}</span>
+              <span className="text-sm text-slate-500">次分析</span>
+            </div>
+            <p className="mt-2 text-xs text-slate-500 tabular-nums">
+              平均耗时 {formatDuration(kpis.avg_turn_latency_ms) || "0 ms"} · P95{" "}
+              {formatDuration(kpis.p95_turn_latency_ms) || "0 ms"}
+            </p>
+          </div>
+
+          <div className="card-soft glass-card-hover rounded-3xl p-5">
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
+              <span>隐私信息自动脱敏</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600">
+                <Lock className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-bold tracking-tight text-rose-700 tabular-nums">{kpis.total_pii_masked}</span>
+              <span className="text-sm text-slate-500">处已保护</span>
+            </div>
+            <p className="mt-2 truncate text-xs text-slate-500">
+              类型：
+              {summary.pii_entity_breakdown.length > 0
+                ? summary.pii_entity_breakdown
+                    .slice(0, 3)
+                    .map((e) => formatPiiEntityName(e.entity))
+                    .join("、")
+                : "暂无敏感词命中"}
+            </p>
+          </div>
+
+          <div className="card-soft glass-card-hover rounded-3xl p-5">
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
+              <span>人工二次确认（HITL）</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
+                <PauseCircle className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-bold tracking-tight text-amber-700 tabular-nums">
+                {kpis.hitl_interrupts} / {kpis.hitl_resumes}
+              </span>
+              <span className="text-sm text-slate-500">挂起 / 恢复</span>
+            </div>
+            <p className="mt-2 text-xs text-slate-500 tabular-nums">
+              已保存会话 {checkpointer.persisted_threads} 个 · 待确认 {checkpointer.interrupted_threads} 个
+            </p>
+          </div>
+
+          <div className="card-soft glass-card-hover rounded-3xl p-5">
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
+              <span>安全护栏与服务状态</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
+                {kpis.http_requests_since_boot}
+              </span>
+              <span className="text-sm text-slate-500">次请求</span>
+            </div>
+            <p className="mt-2 text-xs text-slate-500 tabular-nums">
+              护栏改写 {kpis.total_guardrail_rewrites} 次 · 限流拦截 {kpis.rate_limit_blocked} 次
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-emerald-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>安全护栏与网关限流</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+        {/* Collapsible Prometheus Metrics */}
+        {showProm && (
+          <div className="animate-fade-slide-up rounded-3xl border border-slate-700/80 bg-slate-950/92 p-5 text-emerald-300 shadow-xl backdrop-blur-xl">
+            <div className="mb-3 flex items-center justify-between text-sm text-slate-300">
+              <span className="font-mono font-semibold">GET /metrics (Prometheus 文本格式)</span>
+              <span className="rounded-full bg-emerald-900/60 px-3 py-0.5 text-xs text-emerald-300 ring-1 ring-emerald-500/30">
+                实时采集就绪
+              </span>
+            </div>
+            <pre className="clinical-scroll max-h-64 overflow-auto font-mono text-xs leading-relaxed">
+              {promText || "# 暂无指标输出"}
+            </pre>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-emerald-700">{kpis.http_requests_since_boot}</span>
-            <span className="text-xs text-slate-500">次 HTTP 请求</span>
-          </div>
-          <p className="mt-1 font-mono text-[11px] text-slate-500">
-            护栏改写 {kpis.total_guardrail_rewrites} · 429 限流 {kpis.rate_limit_blocked} · Uptime {summary.uptime_seconds}s
-          </p>
-        </div>
-      </div>
+        )}
 
-      {/* Collapsible Live Prometheus /metrics Exposition */}
-      {showProm && (
-        <div className="mb-4 rounded-xl border border-indigo-200 bg-slate-950 p-4 text-emerald-300 shadow-sm">
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-300">
-            <span className="font-mono font-bold">GET /metrics (Prometheus 0.0.4 Text Exposition)</span>
-            <span className="font-mono text-[10px] text-emerald-400">Live Scrape Ready</span>
-          </div>
-          <pre className="clinical-scroll max-h-60 overflow-auto font-mono text-[11px] leading-relaxed">
-            {promText || "# 暂无指标输出"}
-          </pre>
-        </div>
-      )}
-
-      {/* Charts Grid */}
-      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        {/* Tool Call Count & Latency Chart */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:col-span-7">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold text-[#1B365D]">
-              <BarChart3 className="h-4 w-4 text-indigo-700" />
-              微内核 &amp; FastMCP 工具调用频次统计
-            </h3>
-            <span className="font-mono text-[10px] text-slate-400">SQLite/PG ToolConfig 持久化计数</span>
-          </div>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={summary.tool_metrics} margin={{ top: 6, right: 12, left: -12, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="tool_name"
-                  tick={{ fontSize: 10, fill: "#475569" }}
-                  angle={-15}
-                  textAnchor="end"
-                  interval={0}
-                />
-                <YAxis tick={{ fontSize: 10, fill: "#475569" }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ fontSize: 11, borderRadius: 8 }}
-                  formatter={(value: number, name: string) => [
-                    name === "call_count" ? `${value} 次` : `${value} ms`,
-                    name === "call_count" ? "累计调用" : "平均耗时",
-                  ]}
-                />
-                <Bar dataKey="call_count" fill="#1B365D" radius={[4, 4, 0, 0]} name="call_count" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Intent Distribution + PII Entity Breakdown */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:col-span-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold text-[#1B365D]">
-              <Activity className="h-4 w-4 text-teal-700" />
-              意图分布与 PII 实体脱敏构成
-            </h3>
-          </div>
-          {summary.intent_distribution.length > 0 ? (
-            <div className="h-40 w-full">
+        {/* Charts Grid */}
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <div className="card-soft glass-card-hover rounded-3xl p-6 xl:col-span-7">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <BarChart3 className="h-5 w-5 text-indigo-600" />
+                各健康分析工具调用次数
+              </h3>
+            </div>
+            <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={summary.intent_distribution}
-                  layout="vertical"
-                  margin={{ top: 0, right: 16, left: 10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis type="number" tick={{ fontSize: 10, fill: "#475569" }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 10, fill: "#334155" }} />
-                  <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
-                  <Bar dataKey="value" radius={[0, 4, 4, 0]} name="次数">
-                    {summary.intent_distribution.map((entry, idx) => (
-                      <Cell key={entry.name} fill={INTENT_COLORS[idx % INTENT_COLORS.length]} />
-                    ))}
-                  </Bar>
+                <BarChart data={humanizedTools} margin={{ top: 8, right: 16, left: 0, bottom: 16 }}>
+                  <defs>
+                    <linearGradient id="gradToolBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#4f46e5" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#0d9488" stopOpacity={0.75} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" vertical={false} />
+                  <XAxis
+                    dataKey="short_label"
+                    tick={{ fontSize: 12, fill: "#475569" }}
+                    interval={0}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis tick={{ fontSize: 12, fill: "#475569" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      fontSize: 13,
+                      borderRadius: 14,
+                      background: "rgba(255,255,255,0.92)",
+                      backdropFilter: "blur(12px)",
+                      border: "1px solid rgba(255,255,255,0.95)",
+                      boxShadow: "0 12px 28px -6px rgba(15,23,42,0.12)",
+                    }}
+                    formatter={(value: number, name: string) => [
+                      name === "call_count" ? `${value} 次` : `${value} ms`,
+                      name === "call_count" ? "累计调用" : "平均耗时",
+                    ]}
+                  />
+                  <Bar dataKey="call_count" fill="url(#gradToolBar)" radius={[8, 8, 0, 0]} name="call_count" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : (
-            <p className="py-6 text-center text-xs text-slate-400">暂无意图轨迹记录</p>
-          )}
+          </div>
 
-          <div className="mt-3 border-t border-slate-100 pt-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold text-slate-500">已拦截 PII 敏感实体分布：</p>
-            <div className="flex flex-wrap gap-1.5">
-              {summary.pii_entity_breakdown.length === 0 ? (
-                <span className="text-[11px] text-slate-400">当前会话尚未命中明文敏感实体</span>
-              ) : (
-                summary.pii_entity_breakdown.map((p) => (
-                  <span
-                    key={p.entity}
-                    className="rounded-md bg-rose-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-rose-800 ring-1 ring-rose-200"
+          <div className="card-soft glass-card-hover rounded-3xl p-6 xl:col-span-5">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+              <Activity className="h-5 w-5 text-indigo-600" />
+              咨询意图与隐私脱敏分布
+            </h3>
+            {humanizedIntents.length > 0 ? (
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={humanizedIntents}
+                    layout="vertical"
+                    margin={{ top: 0, right: 18, left: 6, bottom: 0 }}
                   >
-                    {p.entity}: {p.count}
-                  </span>
-                ))
-              )}
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="label" width={104} tick={{ fontSize: 12, fill: "#334155" }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        fontSize: 13,
+                        borderRadius: 14,
+                        background: "rgba(255,255,255,0.92)",
+                        border: "1px solid rgba(255,255,255,0.95)",
+                        boxShadow: "0 12px 28px -6px rgba(15,23,42,0.12)",
+                      }}
+                    />
+                    <Bar dataKey="value" radius={[0, 8, 8, 0]} name="次数">
+                      {humanizedIntents.map((entry, idx) => (
+                        <Cell key={entry.name} fill={INTENT_COLORS[idx % INTENT_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-slate-400">暂无咨询记录</p>
+            )}
+
+            <div className="mt-4 border-t border-slate-200/60 pt-4">
+              <p className="mb-2 text-xs font-semibold text-slate-500">已保护的隐私实体统计：</p>
+              <div className="flex flex-wrap gap-2">
+                {summary.pii_entity_breakdown.length === 0 ? (
+                  <span className="text-xs text-slate-400">暂未检出个人敏感身份信息</span>
+                ) : (
+                  summary.pii_entity_breakdown.map((p) => (
+                    <span
+                      key={p.entity}
+                      className="rounded-full bg-rose-50/90 px-3 py-1 text-xs font-semibold text-rose-800 ring-1 ring-rose-200/80"
+                    >
+                      {formatPiiEntityName(p.entity)}：{p.count} 次
+                    </span>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Recent Execution Traces Audit Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-xs font-bold text-[#1B365D]">最近执行轨迹与 Span 瀑布审计日志（点击一键回放）</h3>
-          <span className="font-mono text-[10px] text-slate-400">最新 {summary.recent_traces.length} 条</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-[11px] text-slate-500">
-                <th className="py-2 pr-3 font-semibold">Trace ID</th>
-                <th className="py-2 pr-3 font-semibold">患者</th>
-                <th className="py-2 pr-3 font-semibold">意图类型</th>
-                <th className="py-2 pr-3 font-semibold">引擎 / HITL</th>
-                <th className="py-2 pr-3 font-semibold">工具 / Spans</th>
-                <th className="py-2 pr-3 font-semibold">PII 脱敏</th>
-                <th className="py-2 pr-3 font-semibold">总耗时</th>
-                <th className="py-2 text-right font-semibold">操作</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {summary.recent_traces.map((rt) => (
-                <tr key={rt.trace_id} className="hover:bg-slate-50/80">
-                  <td className="py-2 pr-3 font-mono text-[11px] text-slate-700">{rt.trace_id}</td>
-                  <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">{rt.patient_id}</td>
-                  <td className="py-2 pr-3">
-                    <span className="rounded bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal-800">
-                      {rt.intent_type}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3 text-[11px]">
-                    <span className="font-mono text-slate-700">{rt.engine_mode}</span>
-                    {rt.hitl_interrupted && (
-                      <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-900">
-                        HITL挂起
-                      </span>
-                    )}
-                    {rt.hitl_resumed_from && (
-                      <span className="ml-1.5 rounded bg-teal-100 px-1.5 py-0.5 text-[9.5px] font-bold text-teal-900">
-                        已恢复
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">
-                    {rt.tool_count} tools / {rt.node_spans.length} spans
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[11px] text-rose-700">{rt.pii_masked}</td>
-                  <td className="py-2 pr-3 font-mono text-[11px] font-semibold text-slate-800">
-                    {rt.total_latency_ms} ms
-                  </td>
-                  <td className="py-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onInspectTrace(rt.trace_id)}
-                      className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-200"
-                    >
-                      <Eye className="h-3 w-3" />
-                      瀑布溯源
-                    </button>
-                  </td>
+        {/* Recent Traces Table */}
+        <div className="card-soft rounded-3xl p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-bold text-slate-900">近期咨询执行记录</h3>
+            <span className="text-xs text-slate-400 tabular-nums">最近 {summary.recent_traces.length} 条记录</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200/70 text-xs text-slate-500">
+                  <th className="py-3 pr-4 font-semibold">咨询类型</th>
+                  <th className="py-3 pr-4 font-semibold">分析引擎</th>
+                  <th className="py-3 pr-4 font-semibold">调用工具</th>
+                  <th className="py-3 pr-4 font-semibold">隐私保护</th>
+                  <th className="py-3 pr-4 font-semibold">响应耗时</th>
+                  <th className="py-3 text-right font-semibold">操作</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100/80">
+                {summary.recent_traces.map((rt) => (
+                  <tr key={rt.trace_id} className="transition hover:bg-white/60">
+                    <td className="py-3.5 pr-4">
+                      <span className="rounded-full bg-indigo-50/90 px-3 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200/70">
+                        {formatIntentLabel(rt.intent_type)}
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-4 text-slate-700">
+                      <span>{formatEngineLabel(rt.engine_mode)}</span>
+                      {rt.hitl_interrupted && (
+                        <span className="ml-2 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                          待确认
+                        </span>
+                      )}
+                      {rt.hitl_resumed_from && (
+                        <span className="ml-2 rounded-full bg-emerald-100/90 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
+                          已确认恢复
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 pr-4 text-slate-600 tabular-nums">{rt.tool_count} 项</td>
+                    <td className="py-3.5 pr-4 font-medium text-rose-700 tabular-nums">
+                      {rt.pii_masked > 0 ? `脱敏 ${rt.pii_masked} 处` : "无敏感词"}
+                    </td>
+                    <td className="py-3.5 pr-4 font-medium text-slate-800 tabular-nums">
+                      {formatDuration(rt.total_latency_ms) || `${rt.total_latency_ms} ms`}
+                    </td>
+                    <td className="py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onInspectTrace(rt.trace_id)}
+                        className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/70 transition hover:bg-indigo-50 hover:text-indigo-800"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        回放溯源
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
