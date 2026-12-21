@@ -211,11 +211,17 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
     def __init__(self, fallback: OfflineDeterministicClinicalProvider):
         self.fallback = fallback
 
+    def _is_local_url(self) -> bool:
+        return ("127.0.0.1" in settings.llm_base_url) or ("localhost" in settings.llm_base_url)
+
     def _build_client(self, timeout_sec: float | None = None) -> AsyncOpenAI:
+        t = timeout_sec or settings.llm_timeout_sec
+        http_client = httpx.AsyncClient(trust_env=False, timeout=t) if self._is_local_url() else None
         return AsyncOpenAI(
             api_key=settings.llm_api_key or "ollama",
             base_url=settings.llm_base_url,
-            timeout=timeout_sec or settings.llm_timeout_sec,
+            timeout=t,
+            http_client=http_client,
         )
 
     def _engine_tag(self) -> str:
@@ -478,7 +484,8 @@ class LLMAdapter:
                 self._ollama_probe_ts = now
                 try:
                     tags_url = settings.llm_base_url.replace("/v1", "") + "/api/tags"
-                    r = httpx.get(tags_url, timeout=1.0)
+                    with httpx.Client(trust_env=False, timeout=2.0) as hc:
+                        r = hc.get(tags_url)
                     if r.status_code == 200:
                         models = [m.get("name", "") for m in (r.json().get("models") or [])]
                         self._ollama_online = any(

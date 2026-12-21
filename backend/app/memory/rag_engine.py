@@ -110,22 +110,20 @@ class OllamaSemanticEmbeddingFunction(EmbeddingFunction[Documents]):
         all_embeddings: list[list[float]] = []
         batch_size = 16
         payload_options = {"num_gpu": self.num_gpu} if self.num_gpu >= 0 else None
-        for start in range(0, len(docs), batch_size):
-            batch = docs[start : start + batch_size]
-            body: dict[str, Any] = {"model": self.model, "input": batch}
-            if payload_options is not None:
-                body["options"] = payload_options
-            resp = httpx.post(
-                f"{self.base_url}/api/embed",
-                json=body,
-                timeout=self.timeout_sec,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            embeddings = data.get("embeddings") or []
-            if len(embeddings) != len(batch):
-                raise RuntimeError(f"Ollama embed returned {len(embeddings)} vectors for {len(batch)} docs")
-            all_embeddings.extend(embeddings)
+        is_local = ("127.0.0.1" in self.base_url) or ("localhost" in self.base_url)
+        with httpx.Client(trust_env=not is_local, timeout=self.timeout_sec) as client:
+            for start in range(0, len(docs), batch_size):
+                batch = docs[start : start + batch_size]
+                body: dict[str, Any] = {"model": self.model, "input": batch}
+                if payload_options is not None:
+                    body["options"] = payload_options
+                resp = client.post(f"{self.base_url}/api/embed", json=body)
+                resp.raise_for_status()
+                data = resp.json()
+                embeddings = data.get("embeddings") or []
+                if len(embeddings) != len(batch):
+                    raise RuntimeError(f"Ollama embed returned {len(embeddings)} vectors for {len(batch)} docs")
+                all_embeddings.extend(embeddings)
         return all_embeddings
 
 
@@ -218,7 +216,9 @@ class ClinicalGuidelineRAGEngine:
         if settings.embedding_mode == "deterministic":
             return False
         try:
-            r = httpx.get(f"{settings.embedding_base_url.rstrip('/')}/api/tags", timeout=1.5)
+            is_local = ("127.0.0.1" in settings.embedding_base_url) or ("localhost" in settings.embedding_base_url)
+            with httpx.Client(trust_env=not is_local, timeout=2.0) as client:
+                r = client.get(f"{settings.embedding_base_url.rstrip('/')}/api/tags")
             if r.status_code != 200:
                 return False
             models = [m.get("name", "") for m in (r.json().get("models") or [])]
