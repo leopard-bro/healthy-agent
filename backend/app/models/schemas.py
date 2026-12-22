@@ -82,6 +82,10 @@ class ChatResumeRequest(BaseModel):
     resume_value: str = Field(..., min_length=1, max_length=2000)
 
 
+class SessionRenameRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=120)
+
+
 class ToolToggleRequest(BaseModel):
     enabled: bool
 

@@ -5,14 +5,15 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.gateway.auth import assert_patient_access, get_current_user
+from app.gateway.pii_sanitizer import pii_sanitizer
 from app.models.database import get_db
-from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, LangGraphCheckpointSnapshot, User
-from app.models.schemas import ChatResumeRequest, ChatTurnRequest
-from app.orchestrator.core import orchestrator_core
+from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, LangGraphCheckpointSnapshot, Patient, User, utcnow
+from app.models.schemas import ChatResumeRequest, ChatTurnRequest, SessionRenameRequest
+from app.orchestrator.core import _build_clean_session_title, orchestrator_core
 
 router = APIRouter(prefix="/api/chat", tags=["Conversational Agent"])
 
@@ -192,3 +193,51 @@ def get_session_messages(
             }
         )
     return out
+
+
+@router.patch("/sessions/{session_id}")
+def rename_session(
+    session_id: str,
+    req: SessionRenameRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Rename a saved chat session while preserving zero-PII storage discipline."""
+    sess = db.get(ChatSession, session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    assert_patient_access(user, sess.patient_id)
+    pat = db.get(Patient, sess.patient_id)
+    sanitized = pii_sanitizer.sanitize(req.title, known_names=[pat.name] if pat else []).sanitized_text
+    clean_title = _build_clean_session_title(sanitized, max_len=60)
+    sess.title = clean_title
+    sess.updated_at = utcnow()
+    db.commit()
+    return {
+        "id": sess.id,
+        "patient_id": sess.patient_id,
+        "title": sess.title,
+        "updated_at": sess.updated_at.isoformat() if sess.updated_at else None,
+    }
+
+
+@router.delete("/sessions/{session_id}")
+def delete_session(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete a chat session, its messages, and its LangGraph checkpoint while retaining append-only audit traces."""
+    sess = db.get(ChatSession, session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    assert_patient_access(user, sess.patient_id)
+    db.execute(delete(ChatMessage).where(ChatMessage.session_id == session_id))
+    db.execute(delete(LangGraphCheckpointSnapshot).where(LangGraphCheckpointSnapshot.thread_id == session_id))
+    db.delete(sess)
+    db.commit()
+    # Best-effort eviction from in-memory checkpointer cache if present
+    storage = getattr(orchestrator_core.checkpointer, "storage", None)
+    if isinstance(storage, dict):
+        storage.pop(session_id, None)
+    return {"deleted": True, "id": session_id}

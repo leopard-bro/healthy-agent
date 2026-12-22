@@ -624,3 +624,51 @@ def test_p2_sliding_window_rate_limiter_and_security_headers(client: TestClient)
         rate_limiter.reset()
 
 
+def test_p2_session_clean_title_rename_and_delete(client: TestClient):
+    """Verify PII-free clean session title generation, PATCH rename (with RBAC & PII guard), and DELETE cleanup."""
+    tok_p1 = _login(client, "patient_zhang", "123456")
+    h_p1 = {"Authorization": f"Bearer {tok_p1}"}
+    tok_doc = _login(client, "doctor_lin", "123456")
+    h_doc = {"Authorization": f"Bearer {tok_doc}"}
+
+    # 1. Start a session containing PII -> title must strip raw name/phone AND raw [PATIENT_NAME_1] placeholders
+    r_turn = client.post(
+        "/api/chat/turn",
+        json={
+            "patient_id": "p001",
+            "message": "我叫张建国，手机13871238821，结合我近14天的血压和睡眠数据，分析最近早晨头晕的原因",
+        },
+        headers=h_p1,
+    )
+    assert r_turn.status_code == 200
+    sid = r_turn.json()["final"]["session_id"]
+
+    sessions = client.get("/api/chat/sessions?patient_id=p001", headers=h_p1).json()
+    matched = next((s for s in sessions if s["id"] == sid), None)
+    assert matched is not None
+    assert "张建国" not in matched["title"]
+    assert "13871238821" not in matched["title"]
+    assert "[PATIENT_NAME" not in matched["title"]
+    assert "[PHONE" not in matched["title"]
+    assert "血压" in matched["title"]
+
+    # 2. Rename session (also strips PII if entered)
+    r_ren = client.patch(
+        f"/api/chat/sessions/{sid}",
+        json={"title": "晨起血压波动与头晕复盘"},
+        headers=h_p1,
+    )
+    assert r_ren.status_code == 200
+    assert r_ren.json()["title"] == "晨起血压波动与头晕复盘"
+
+    # 3. Delete session -> removed from list, 404 on subsequent fetch
+    r_del = client.delete(f"/api/chat/sessions/{sid}", headers=h_doc)
+    assert r_del.status_code == 200
+    assert r_del.json()["deleted"] is True
+
+    sessions_after = client.get("/api/chat/sessions?patient_id=p001", headers=h_p1).json()
+    assert all(s["id"] != sid for s in sessions_after)
+    assert client.get(f"/api/chat/sessions/{sid}/messages", headers=h_p1).status_code == 404
+
+
+

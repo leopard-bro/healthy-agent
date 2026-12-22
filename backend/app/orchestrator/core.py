@@ -30,6 +30,34 @@ DISCLAIMER_TEXT = (
 )
 
 
+def _build_clean_session_title(sanitized_text: str, max_len: int = 26) -> str:
+    """Turn a PII-sanitized user query into a readable, zero-PII, zero-placeholder session title."""
+    cleaned = sanitized_text.strip()
+    # Remove self-introduction & contact clauses containing PII placeholders
+    cleaned = re.sub(
+        r"(?:你好[，,。！!]?\s*)?(?:我叫|我是|本人|姓名[是为：:]?)\s*\[[A-Z0-9_]+\]",
+        "",
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"(?:我的)?(?:手机(?:号|号码)?|电话(?:号码)?|联系方式|身份证(?:号)?|医保卡(?:号)?|住院号|邮箱|住址|家住)[是为：:]?\s*\[[A-Z0-9_]+\]",
+        "",
+        cleaned,
+    )
+    # Remove any remaining placeholder tokens or truncated bracket fragments
+    cleaned = re.sub(r"\[[A-Z0-9_]+\]", "", cleaned)
+    cleaned = re.sub(r"\[[A-Z0-9_]*$", "", cleaned)
+    # Normalize punctuation & whitespace
+    cleaned = re.sub(r"[，,、；;：:\s]{2,}", "，", cleaned)
+    cleaned = re.sub(r"^[，,。、；;：:\s]+", "", cleaned)
+    cleaned = re.sub(r"[，,、；;：:\s]+$", "", cleaned).strip()
+    if not cleaned:
+        return "健康咨询"
+    if len(cleaned) > max_len:
+        return cleaned[:max_len].rstrip("，,、；;：: ") + "…"
+    return cleaned
+
+
 def _intent_to_dict(intent: IntentAnalysis) -> dict[str, Any]:
     return {
         "intent_type": intent.intent_type,
@@ -638,7 +666,7 @@ class OrchestratorCore:
                 id=session_id,
                 patient_id=patient_id,
                 user_id=user.id,
-                title=title_san[:28] + ("..." if len(title_san) > 28 else ""),
+                title=_build_clean_session_title(title_san),
             )
             db.add(sess)
             db.commit()
