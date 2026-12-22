@@ -142,7 +142,7 @@ opencha-project/
 │   ├── clinical_mcp_server.py    # 独立进程 FastMCP 临床计算服务（支持 stdio 与 streamable-http）
 │   ├── Dockerfile
 │   └── requirements.txt
-├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（含监控台、Span 瀑布、会话恢复与 HITL）
+├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（详见 frontend/DESIGN.md 临床纸质风设计规范）
 ├── eval/
 │   ├── dataset.json              # 70 条黄金临床评测数据集（RAG + PII + Agent）
 │   ├── run_eval.py               # 自动化评测与消融实验脚本

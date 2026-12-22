@@ -117,6 +117,20 @@ export const apiClient = {
   getSessionMessages: (sessionId: string) =>
     apiFetch<ChatMessageItem[]>(`/api/chat/sessions/${sessionId}/messages`),
 
+  renameSession: (sessionId: string, title: string) =>
+    apiFetch<{ id: string; patient_id: string; title: string; updated_at?: string | null }>(
+      `/api/chat/sessions/${sessionId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ title }),
+      }
+    ),
+
+  deleteSession: (sessionId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(`/api/chat/sessions/${sessionId}`, {
+      method: "DELETE",
+    }),
+
   getCheckpointStatus: (sessionId: string) =>
     apiFetch<{
       thread_id: string;

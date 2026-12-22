@@ -55,7 +55,7 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({
     ? ["#DC2626", "text-[#DC2626]"]
     : isMediumRisk
     ? ["#B45309", "text-[#B45309]"]
-    : ["#0F766E", "text-[#0F766E]"];
+    : ["var(--accent)", "role-accent-text"];
 
   const fontSizeClass = size >= 76 ? "text-xl" : size >= 52 ? "text-sm" : "text-xs";
 
@@ -71,7 +71,7 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(22, 25, 24, 0.08)"
+          stroke="rgba(26, 25, 24, 0.08)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -91,7 +91,7 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({
         <span className={`font-mono tabular-nums font-medium leading-none ${fontSizeClass} ${textCls}`}>
           {Math.round(clamped)}
         </span>
-        {showLabel && <span className="mt-1 text-xs text-[#6A716E]">分</span>}
+        {showLabel && <span className="mt-1 text-xs text-[#76726B]">分</span>}
       </div>
     </div>
   );
@@ -109,13 +109,13 @@ interface MiniSparklineProps {
 export const MiniSparkline: React.FC<MiniSparklineProps> = ({
   values,
   threshold,
-  color = "#161918",
+  color = "#1A1918",
   width = 104,
   height = 28,
 }) => {
   if (values.length < 2) {
     return (
-      <div style={{ width, height }} className="flex items-center text-xs text-[#6A716E]">
+      <div style={{ width, height }} className="flex items-center text-xs text-[#76726B]">
         暂无趋势
       </div>
     );

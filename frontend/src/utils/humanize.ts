@@ -116,6 +116,11 @@ export function formatSleepHours(value: number): string {
   return value.toFixed(1);
 }
 
+export function formatHeartRate(value: number): string {
+  if (!Number.isFinite(value)) return "-";
+  return String(Math.round(value));
+}
+
 export function formatDuration(ms?: number | null): string {
   if (!ms || ms <= 0) return "";
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -133,11 +138,71 @@ export function formatShortDate(iso?: string | null): string {
   return `${d.getFullYear()}-${mm}-${dd} ${hh}:${mi}`;
 }
 
+/** Clean legacy or raw PII-placeholder session titles into calm human-readable copy */
+export function formatSessionTitle(raw?: string | null): string {
+  if (!raw) return "健康咨询";
+  let text = raw.trim();
+  text = text.replace(
+    /(?:你好[，,。！!]?\s*)?(?:我叫|我是|本人|姓名[是为：:]?)\s*\[[A-Z0-9_]+\]/g,
+    ""
+  );
+  text = text.replace(
+    /(?:我的)?(?:手机(?:号|号码)?|电话(?:号码)?|联系方式|身份证(?:号)?|医保卡(?:号)?|住院号|邮箱|住址|家住)[是为：:]?\s*\[[A-Z0-9_]+\]/g,
+    ""
+  );
+  text = text.replace(/\[[A-Z0-9_]+\]/g, "");
+  text = text.replace(/\[[A-Z0-9_]*\.{0,3}$/g, "");
+  text = text.replace(/[，,、；;：:\s]{2,}/g, "，");
+  text = text.replace(/^[，,。、；;：:\s]+/, "");
+  text = text.replace(/[，,、；;：:\s]+$/, "").trim();
+  return text || "健康咨询";
+}
+
+/** Format ISO timestamp into calm Chinese relative timestamp for conversation history */
+export function formatRelativeTime(iso?: string | null): string {
+  if (!iso) return "刚刚";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60 && d.toDateString() === now.toDateString()) {
+    return `${diffMin} 分钟前`;
+  }
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const itemDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((todayStart - itemDayStart) / 86400000);
+  if (dayDiff === 0) return `${hh}:${mi}`;
+  if (dayDiff === 1) return `昨天 ${hh}:${mi}`;
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${mm}-${dd}`;
+}
+
+export type SessionTimeBucket = "今天" | "昨天" | "近 7 天" | "更早";
+
+export function getSessionTimeBucket(iso?: string | null): SessionTimeBucket {
+  if (!iso) return "今天";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "更早";
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const itemDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((todayStart - itemDayStart) / 86400000);
+  if (dayDiff <= 0) return "今天";
+  if (dayDiff === 1) return "昨天";
+  if (dayDiff <= 7) return "近 7 天";
+  return "更早";
+}
+
 export function evaluateBpStatus(sbp: number, dbp: number): StatusBadgeInfo {
   if (!Number.isFinite(sbp) || !Number.isFinite(dbp)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -166,7 +231,7 @@ export function evaluateGlucoseStatus(glu: number): StatusBadgeInfo {
   if (!Number.isFinite(glu)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -195,7 +260,7 @@ export function evaluateSleepStatus(hours: number): StatusBadgeInfo {
   if (!Number.isFinite(hours)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -215,6 +280,35 @@ export function evaluateSleepStatus(hours: number): StatusBadgeInfo {
   }
   return {
     label: "充足规律",
+    cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+    dotCls: "bg-[#15803D]",
+  };
+}
+
+export function evaluateHeartRateStatus(bpm: number): StatusBadgeInfo {
+  if (!Number.isFinite(bpm)) {
+    return {
+      label: "暂无数据",
+      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
+      dotCls: "bg-[#9CA3AF]",
+    };
+  }
+  if (bpm > 100 || bpm < 55) {
+    return {
+      label: bpm > 100 ? "偏快" : "偏慢",
+      cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+      dotCls: "bg-[#DC2626]",
+    };
+  }
+  if (bpm > 90 || bpm < 60) {
+    return {
+      label: bpm > 90 ? "略偏快" : "略偏慢",
+      cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+      dotCls: "bg-[#B45309]",
+    };
+  }
+  return {
+    label: "节律平稳",
     cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
     dotCls: "bg-[#15803D]",
   };

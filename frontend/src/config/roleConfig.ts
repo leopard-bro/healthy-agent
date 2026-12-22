@@ -1,4 +1,4 @@
-/** Declarative RBAC UI Strategy Center — Unified Clinical-Paper Shell + Restrained Solid Role Accent */
+/** Declarative RBAC UI Strategy Center — Unified Warm Clinical-Parchment Shell + Role-Scoped Accent */
 export type UserRole = "PATIENT" | "CLINICIAN" | "ADMIN";
 export type ActiveTab = "cohort" | "chat" | "vitals" | "reports" | "plugins" | "observability";
 
@@ -80,15 +80,15 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       primaryBtn:
         "bg-[#0F766E] text-white hover:bg-[#115E59] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
       navActive:
-        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
+        "bg-[#FFFFFF] text-[#1A1918] font-medium shadow-[0_0_0_1px_rgba(26,25,24,0.08),0_1px_2px_rgba(26,25,24,0.04)]",
       navActiveIcon: "text-[#0F766E]",
       navIndicator: "bg-[#0F766E]",
-      userBubble: "bg-[#0F766E] text-white",
+      userBubble: "bg-[#EAE7DF] text-[#1A1918]",
       roleDot: "bg-[#0F766E]",
       roleTag: "bg-[#0F766E]/[0.08] text-[#0F766E] border border-[#0F766E]/20",
-      selectedCard: "border-[#0F766E] bg-[#FFFFFF] ring-1 ring-[#0F766E]/20",
+      selectedCard: "bg-[#FFFFFF] shadow-[0_0_0_1.5px_#0F766E,0_1px_2px_rgba(26,25,24,0.04)]",
       accentText: "text-[#0F766E]",
-      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      softTag: "bg-[#F2F0EA] text-[#57544F] border border-[rgba(26,25,24,0.08)]",
       focusInput: "focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15",
       focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
     },
@@ -131,15 +131,15 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       primaryBtn:
         "bg-[#1E4E79] text-white hover:bg-[#173D60] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E4E79]",
       navActive:
-        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
+        "bg-[#FFFFFF] text-[#1A1918] font-medium shadow-[0_0_0_1px_rgba(26,25,24,0.08),0_1px_2px_rgba(26,25,24,0.04)]",
       navActiveIcon: "text-[#1E4E79]",
       navIndicator: "bg-[#1E4E79]",
-      userBubble: "bg-[#1E4E79] text-white",
+      userBubble: "bg-[#EAE7DF] text-[#1A1918]",
       roleDot: "bg-[#1E4E79]",
       roleTag: "bg-[#1E4E79]/[0.08] text-[#1E4E79] border border-[#1E4E79]/20",
-      selectedCard: "border-[#1E4E79] bg-[#FFFFFF] ring-1 ring-[#1E4E79]/20",
+      selectedCard: "bg-[#FFFFFF] shadow-[0_0_0_1.5px_#1E4E79,0_1px_2px_rgba(26,25,24,0.04)]",
       accentText: "text-[#1E4E79]",
-      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      softTag: "bg-[#F2F0EA] text-[#57544F] border border-[rgba(26,25,24,0.08)]",
       focusInput: "focus:border-[#1E4E79] focus:ring-2 focus:ring-[#1E4E79]/15",
       focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E4E79]",
     },
@@ -184,15 +184,15 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       primaryBtn:
         "bg-[#18181B] text-white hover:bg-[#27272A] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]",
       navActive:
-        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
-      navActiveIcon: "text-[#161918]",
+        "bg-[#FFFFFF] text-[#1A1918] font-medium shadow-[0_0_0_1px_rgba(26,25,24,0.08),0_1px_2px_rgba(26,25,24,0.04)]",
+      navActiveIcon: "text-[#1A1918]",
       navIndicator: "bg-[#18181B]",
-      userBubble: "bg-[#18181B] text-white",
+      userBubble: "bg-[#EAE7DF] text-[#1A1918]",
       roleDot: "bg-[#18181B]",
-      roleTag: "bg-[#18181B]/[0.07] text-[#161918] border border-[rgba(22,25,24,0.16)]",
-      selectedCard: "border-[#18181B] bg-[#FFFFFF] ring-1 ring-[#18181B]/15",
-      accentText: "text-[#161918]",
-      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      roleTag: "bg-[#18181B]/[0.07] text-[#1A1918] border border-[rgba(26,25,24,0.16)]",
+      selectedCard: "bg-[#FFFFFF] shadow-[0_0_0_1.5px_#18181B,0_1px_2px_rgba(26,25,24,0.04)]",
+      accentText: "text-[#1A1918]",
+      softTag: "bg-[#F2F0EA] text-[#57544F] border border-[rgba(26,25,24,0.08)]",
       focusInput: "focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12",
       focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]",
     },

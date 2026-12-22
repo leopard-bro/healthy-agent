@@ -1,6 +1,6 @@
-/** Clinician Cohort Follow-Up Overview — Pure-Number KPIs, Stratified Triage Queue & Flat Trend Lines */
+/** Clinician Cohort Follow-Up Overview — Notion-Inspired Dual-View Clinical Triage Database + Instant Search */
 import React, { useEffect, useMemo, useState } from "react";
-import { Activity, FileText, MessageSquare, RefreshCw } from "lucide-react";
+import { Activity, FileText, LayoutGrid, List, MessageSquare, RefreshCw, Search } from "lucide-react";
 import { apiClient } from "../services/apiClient";
 import type { ChatSessionItem, HealthReportItem, PatientSummary, VitalPoint } from "../services/types";
 import {
@@ -33,11 +33,14 @@ interface PatientCohortMetrics {
 }
 
 type RiskFilter = "ALL" | "HIGH" | "MEDIUM" | "LOW";
+type ViewMode = "table" | "cards";
 
 export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatientTab }) => {
   const [rows, setRows] = useState<PatientCohortMetrics[]>([]);
   const [loading, setLoading] = useState(false);
   const [riskFilter, setRiskFilter] = useState<RiskFilter>("ALL");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const loadCohort = async () => {
     if (patients.length === 0) return;
@@ -127,20 +130,54 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
   }, [patients.length, rows]);
 
   const filteredRows = useMemo(() => {
-    if (riskFilter === "HIGH") return rows.filter((r) => r.riskRank >= 2);
-    if (riskFilter === "MEDIUM") return rows.filter((r) => r.riskRank === 1);
-    if (riskFilter === "LOW") return rows.filter((r) => r.riskRank === 0);
-    return rows;
-  }, [rows, riskFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (riskFilter === "HIGH" && r.riskRank < 2) return false;
+      if (riskFilter === "MEDIUM" && r.riskRank !== 1) return false;
+      if (riskFilter === "LOW" && r.riskRank !== 0) return false;
+      if (!q) return true;
+      const hay = [
+        r.patient.name,
+        ...r.patient.conditions,
+        ...r.patient.allergies,
+        r.patient.baseline_notes,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, riskFilter, searchQuery]);
+
+  const getRiskMeta = (riskRank: number) =>
+    riskRank >= 2
+      ? {
+          label: "重点随访",
+          cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+          borderCls: "border-l-[3px] border-l-[#DC2626]",
+          sparkColor: "#DC2626",
+        }
+      : riskRank === 1
+      ? {
+          label: "常规关注",
+          cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+          borderCls: "border-l-[3px] border-l-[#B45309]",
+          sparkColor: "#B45309",
+        }
+      : {
+          label: "控制平稳",
+          cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+          borderCls: "border-l-[3px] border-l-[#15803D]",
+          sparkColor: "#1E4E79",
+        };
 
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-[#F7F7F5] p-6 lg:p-8">
+    <div className="clinical-scroll h-full overflow-y-auto bg-[#F9F8F4] p-6 lg:p-8">
       <div className="mx-auto max-w-[1440px] space-y-6">
-        {/* Quiet Header */}
+        {/* Quiet Editorial Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold text-[#161918]">签约慢病患者随访总览</h2>
-            <p className="mt-1 text-sm text-[#525856]">
+            <h2 className="font-display text-2xl font-semibold text-[#1A1918]">签约慢病患者随访总览</h2>
+            <p className="mt-1 text-sm text-[#57544F]">
               基于近 14 天居家体征自动进行风险分层排序，优先处理指标超标与待人工复核患者
             </p>
           </div>
@@ -148,10 +185,10 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
             type="button"
             disabled={loading}
             onClick={() => loadCohort()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-sm font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0] disabled:opacity-60"
+            className="surface-card inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA] disabled:opacity-60"
           >
             <RefreshCw
-              className={`h-4 w-4 text-[#6A716E] ${loading ? "animate-spin" : ""}`}
+              className={`h-4 w-4 text-[#76726B] ${loading ? "animate-spin" : ""}`}
               strokeWidth={1.5}
             />
             <span>刷新队列</span>
@@ -161,134 +198,301 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
         {/* 4 Pure-Number KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="surface-card rounded-xl p-5">
-            <div className="text-xs font-medium text-[#6A716E]">签约管理患者</div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
+            <div className="text-xs font-medium text-[#76726B]">签约管理患者</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
               {kpis.total}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">位</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">位</span>
             </div>
-            <p className="mt-3 text-xs text-[#525856]">全部已接入近 14 天居家监测</p>
+            <p className="mt-3 text-xs text-[#57544F]">全部已接入近 14 天居家监测</p>
           </div>
 
           <div className="surface-card rounded-xl p-5">
-            <div className="text-xs font-medium text-[#6A716E]">重点关注人群</div>
+            <div className="text-xs font-medium text-[#76726B]">重点关注人群</div>
             <div
               className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
-                kpis.highRisk > 0 ? "text-[#DC2626]" : "text-[#161918]"
+                kpis.highRisk > 0 ? "text-[#DC2626]" : "text-[#1A1918]"
               }`}
             >
               {kpis.highRisk}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">位</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">位</span>
             </div>
-            <p className="mt-3 font-mono text-xs text-[#525856] tabular-nums">
+            <p className="mt-3 font-mono text-xs text-[#57544F] tabular-nums">
               占队列 {kpis.total > 0 ? Math.round((kpis.highRisk / kpis.total) * 100) : 0}% · 需优先随访
             </p>
           </div>
 
           <div className="surface-card rounded-xl p-5">
-            <div className="text-xs font-medium text-[#6A716E]">待人工复核会话</div>
+            <div className="text-xs font-medium text-[#76726B]">待人工复核会话</div>
             <div
               className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
-                kpis.interrupted > 0 ? "text-[#B45309]" : "text-[#161918]"
+                kpis.interrupted > 0 ? "text-[#B45309]" : "text-[#1A1918]"
               }`}
             >
               {kpis.interrupted}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">个</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">个</span>
             </div>
-            <p className="mt-3 text-xs text-[#525856]">高危用药冲突或信息澄清挂起</p>
+            <p className="mt-3 text-xs text-[#57544F]">高危用药冲突或信息澄清挂起</p>
           </div>
 
           <div className="surface-card rounded-xl p-5">
-            <div className="text-xs font-medium text-[#6A716E]">已归档评估报告</div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
+            <div className="text-xs font-medium text-[#76726B]">已归档评估报告</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
               {kpis.totalReports}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">份</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">份</span>
             </div>
-            <p className="mt-3 text-xs text-[#525856]">可供门诊复诊对照查阅</p>
+            <p className="mt-3 text-xs text-[#57544F]">可供门诊复诊对照查阅</p>
           </div>
         </div>
 
-        {/* Stratified Patient Triage List */}
+        {/* Notion-Inspired Clinical Triage Database Controls */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-baseline gap-3">
-              <h3 className="text-base font-semibold text-[#161918]">风险分层随访清单</h3>
-              <span className="text-xs text-[#6A716E]">按临床风险等级由高到低排列</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex flex-wrap items-center rounded-lg bg-[#EAE7DF] p-1">
+                {(
+                  [
+                    { id: "ALL", label: "全部", count: rows.length },
+                    { id: "HIGH", label: "重点随访", count: kpis.highRisk },
+                    { id: "MEDIUM", label: "常规关注", count: kpis.mediumRisk },
+                    { id: "LOW", label: "控制平稳", count: kpis.lowRisk },
+                  ] as { id: RiskFilter; label: string; count: number }[]
+                ).map((tab) => {
+                  const active = riskFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRiskFilter(tab.id)}
+                      className={`h-7 rounded-md px-3 text-xs font-medium tabular-nums transition-colors duration-150 ${
+                        active
+                          ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
+                          : "text-[#57544F] hover:text-[#1A1918]"
+                      }`}
+                    >
+                      {tab.label} <span className="font-mono text-[#76726B]">{tab.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Instant Patient Search */}
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#76726B]"
+                  strokeWidth={1.5}
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="检索患者姓名或病种"
+                  className="surface-card h-9 w-56 rounded-lg pl-8 pr-3 text-xs text-[#1A1918] outline-none placeholder:text-[#76726B] focus:ring-2 focus:ring-[#1E4E79]/20"
+                />
+              </div>
             </div>
 
-            <div className="inline-flex flex-wrap items-center rounded-lg bg-[#EFEEEB] p-1">
-              {(
-                [
-                  { id: "ALL", label: "全部", count: rows.length },
-                  { id: "HIGH", label: "重点随访", count: kpis.highRisk },
-                  { id: "MEDIUM", label: "常规关注", count: kpis.mediumRisk },
-                  { id: "LOW", label: "控制平稳", count: kpis.lowRisk },
-                ] as { id: RiskFilter; label: string; count: number }[]
-              ).map((tab) => {
-                const active = riskFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setRiskFilter(tab.id)}
-                    className={`h-7 rounded-md px-3 text-xs font-medium tabular-nums transition-colors duration-150 ${
-                      active
-                        ? "bg-[#FFFFFF] text-[#161918] shadow-[0_1px_2px_rgba(22,25,24,0.06)]"
-                        : "text-[#525856] hover:text-[#161918]"
-                    }`}
-                  >
-                    {tab.label} <span className="font-mono text-[#6A716E]">{tab.count}</span>
-                  </button>
-                );
-              })}
+            {/* Dual View Toggle (Compact Table vs Detailed Cards) */}
+            <div className="inline-flex items-center rounded-lg bg-[#EAE7DF] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ${
+                  viewMode === "table"
+                    ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
+                    : "text-[#57544F] hover:text-[#1A1918]"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>列表</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("cards")}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ${
+                  viewMode === "cards"
+                    ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
+                    : "text-[#57544F] hover:text-[#1A1918]"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>卡片</span>
+              </button>
             </div>
           </div>
 
           {loading && rows.length === 0 ? (
             <SkeletonCohortList />
           ) : filteredRows.length === 0 ? (
-            <div className="surface-card rounded-xl p-10 text-center text-sm text-[#6A716E]">
-              当前筛选条件下暂无患者记录
+            <div className="surface-card rounded-xl p-10 text-center text-sm text-[#76726B]">
+              当前筛选条件下暂无匹配患者记录
+            </div>
+          ) : viewMode === "table" ? (
+            /* ==================== NOTION-STYLE COMPACT TRIAGE TABLE ==================== */
+            <div className="surface-card animate-fade-rise overflow-hidden rounded-xl">
+              <div className="clinical-scroll overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+                  <thead className="border-b border-[rgba(26,25,24,0.08)] bg-[#F9F8F4] text-xs text-[#57544F]">
+                    <tr>
+                      <th className="whitespace-nowrap px-4 py-3 font-medium">患者与诊断</th>
+                      <th className="whitespace-nowrap px-3.5 py-3 font-medium">风险分层</th>
+                      <th className="whitespace-nowrap px-3.5 py-3 font-medium">14 天血压趋势</th>
+                      <th className="whitespace-nowrap px-3.5 py-3 font-medium">空腹血糖</th>
+                      <th className="whitespace-nowrap px-3.5 py-3 font-medium">夜间睡眠</th>
+                      <th className="whitespace-nowrap px-3.5 py-3 font-medium">最新评分</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right font-medium">随访操作</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(26,25,24,0.06)] bg-[#FFFFFF]">
+                    {filteredRows.map((item) => {
+                      const { patient } = item;
+                      const bpSt = evaluateBpStatus(item.avgSbp, item.avgDbp);
+                      const gluSt = evaluateGlucoseStatus(item.avgGlu);
+                      const slpSt = evaluateSleepStatus(item.avgSleep);
+                      const riskMeta = getRiskMeta(item.riskRank);
+                      return (
+                        <tr
+                          key={patient.id}
+                          className="transition-colors duration-150 hover:bg-[#F9F8F4]"
+                        >
+                          <td className="min-w-[190px] px-4 py-3.5">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              <span className="font-medium text-[#1A1918]">{patient.name}</span>
+                              <span className="font-mono text-xs text-[#76726B] tabular-nums">
+                                {patient.gender} · {patient.age}岁
+                              </span>
+                              {item.interruptedSessions > 0 && (
+                                <span className="rounded border border-[#B45309]/25 bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#B45309] tabular-nums">
+                                  {item.interruptedSessions} 待确认
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[#57544F]">
+                              {patient.conditions.map((c) => (
+                                <span
+                                  key={c}
+                                  className="whitespace-nowrap rounded border border-[rgba(26,25,24,0.08)] bg-[#F2F0EA] px-1.5 py-0.5 text-[11px] text-[#57544F]"
+                                >
+                                  {c}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-3.5 py-3.5">
+                            <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${riskMeta.cls}`}>
+                              {riskMeta.label}
+                            </span>
+                            {item.riskFlags.length > 0 && (
+                              <div
+                                className="mt-1 max-w-[140px] truncate text-[11px] text-[#76726B]"
+                                title={item.riskFlags.join("；")}
+                              >
+                                {item.riskFlags[0]}
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="whitespace-nowrap px-3.5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div>
+                                <div className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-[#1A1918] tabular-nums">
+                                  <span className={`h-1.5 w-1.5 rounded-full ${bpSt.dotCls}`} />
+                                  <span>{formatBpPair(item.avgSbp, item.avgDbp)}</span>
+                                </div>
+                                <div className="font-mono text-[11px] text-[#76726B]">mmHg</div>
+                              </div>
+                              <MiniSparkline
+                                values={item.sbpSeries}
+                                threshold={140}
+                                color={riskMeta.sparkColor}
+                                width={72}
+                                height={24}
+                              />
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-3.5 py-3.5">
+                            <div className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-[#1A1918] tabular-nums">
+                              <span className={`h-1.5 w-1.5 rounded-full ${gluSt.dotCls}`} />
+                              <span>{formatGlucose(item.avgGlu)}</span>
+                            </div>
+                            <div className="text-[11px] text-[#76726B]">{gluSt.label}</div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-3.5 py-3.5">
+                            <div className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-[#1A1918] tabular-nums">
+                              <span className={`h-1.5 w-1.5 rounded-full ${slpSt.dotCls}`} />
+                              <span>{formatSleepHours(item.avgSleep)} h</span>
+                            </div>
+                            <div className="text-[11px] text-[#76726B]">{slpSt.label}</div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-3.5 py-3.5 font-mono text-sm font-medium text-[#1A1918] tabular-nums">
+                            {item.latestScore !== null ? (
+                              <>
+                                {Math.round(item.latestScore)}
+                                <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">分</span>
+                              </>
+                            ) : (
+                              <span className="font-sans text-xs font-normal text-[#76726B]">暂无</span>
+                            )}
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onOpenPatientTab(patient.id, "chat")}
+                                className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-[#1E4E79] px-2.5 text-xs font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#173D60] active:scale-[0.98]"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                <span>临床问诊</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onOpenPatientTab(patient.id, "vitals")}
+                                className="surface-card inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA]"
+                              >
+                                <Activity className="h-3.5 w-3.5 shrink-0 text-[#76726B]" strokeWidth={1.5} />
+                                <span>体征</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onOpenPatientTab(patient.id, "reports")}
+                                className="surface-card inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA]"
+                                title="查看评估报告"
+                              >
+                                <FileText className="h-3.5 w-3.5 shrink-0 text-[#76726B]" strokeWidth={1.5} />
+                                <span className="tabular-nums">{item.reportCount}</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
+            /* ==================== DETAILED CLINICAL CARD VIEW ==================== */
             <div className="space-y-4">
               {filteredRows.map((item) => {
                 const { patient } = item;
                 const bpSt = evaluateBpStatus(item.avgSbp, item.avgDbp);
                 const gluSt = evaluateGlucoseStatus(item.avgGlu);
                 const slpSt = evaluateSleepStatus(item.avgSleep);
-                const riskMeta =
-                  item.riskRank >= 2
-                    ? {
-                        label: "重点随访",
-                        cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
-                        borderCls: "border-l-[3px] border-l-[#DC2626]",
-                        sparkColor: "#DC2626",
-                      }
-                    : item.riskRank === 1
-                    ? {
-                        label: "常规关注",
-                        cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
-                        borderCls: "border-l-[3px] border-l-[#B45309]",
-                        sparkColor: "#B45309",
-                      }
-                    : {
-                        label: "控制平稳",
-                        cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
-                        borderCls: "border-l-[3px] border-l-[#15803D]",
-                        sparkColor: "#1E4E79",
-                      };
+                const riskMeta = getRiskMeta(item.riskRank);
 
                 return (
                   <div
                     key={patient.id}
                     className={`surface-card animate-fade-rise rounded-xl p-5 ${riskMeta.borderCls}`}
                   >
-                    {/* Top Row: Patient Identity + Actions */}
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-base font-semibold text-[#161918]">{patient.name}</h4>
-                          <span className="font-mono text-xs text-[#6A716E] tabular-nums">
+                          <h4 className="text-base font-semibold text-[#1A1918]">{patient.name}</h4>
+                          <span className="font-mono text-xs text-[#76726B] tabular-nums">
                             {patient.gender} · {patient.age}岁
                           </span>
                           <span className={`rounded px-2 py-0.5 text-xs font-medium ${riskMeta.cls}`}>
@@ -300,16 +504,16 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
                             </span>
                           )}
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#525856]">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#57544F]">
                           {patient.conditions.map((c) => (
                             <span
                               key={c}
-                              className="rounded border border-[rgba(22,25,24,0.08)] bg-[#F3F3F0] px-2 py-0.5 text-[#161918]"
+                              className="rounded border border-[rgba(26,25,24,0.08)] bg-[#F2F0EA] px-2 py-0.5 text-[#1A1918]"
                             >
                               {c}
                             </span>
                           ))}
-                          <span className="text-[#6A716E]">
+                          <span className="text-[#76726B]">
                             过敏史：{patient.allergies.join("、") || "无已知过敏"}
                           </span>
                         </div>
@@ -327,33 +531,32 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
                         <button
                           type="button"
                           onClick={() => onOpenPatientTab(patient.id, "vitals")}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
+                          className="surface-card inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA]"
                         >
-                          <Activity className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+                          <Activity className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
                           <span>体征曲线</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenPatientTab(patient.id, "reports")}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
+                          className="surface-card inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA]"
                         >
-                          <FileText className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+                          <FileText className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
                           <span className="tabular-nums">评估报告 ({item.reportCount})</span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Aligned 4-Column Clinical Metrics Row (No nested sub-cards) */}
-                    <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[rgba(22,25,24,0.08)] pt-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[rgba(26,25,24,0.08)] pt-4 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="flex items-end justify-between gap-3">
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                          <div className="flex items-center gap-1.5 text-xs text-[#76726B]">
                             <span className={`h-1.5 w-1.5 rounded-full ${bpSt.dotCls}`} />
                             <span>14 天平均血压</span>
                           </div>
-                          <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                          <div className="mt-1 font-mono text-lg font-medium text-[#1A1918] tabular-nums">
                             {formatBpPair(item.avgSbp, item.avgDbp)}
-                            <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">mmHg</span>
+                            <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">mmHg</span>
                           </div>
                         </div>
                         <MiniSparkline
@@ -366,52 +569,51 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                        <div className="flex items-center gap-1.5 text-xs text-[#76726B]">
                           <span className={`h-1.5 w-1.5 rounded-full ${gluSt.dotCls}`} />
                           <span>平均空腹血糖 · {gluSt.label}</span>
                         </div>
-                        <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                        <div className="mt-1 font-mono text-lg font-medium text-[#1A1918] tabular-nums">
                           {formatGlucose(item.avgGlu)}
-                          <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">mmol/L</span>
+                          <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">mmol/L</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                        <div className="flex items-center gap-1.5 text-xs text-[#76726B]">
                           <span className={`h-1.5 w-1.5 rounded-full ${slpSt.dotCls}`} />
                           <span>平均夜间睡眠 · {slpSt.label}</span>
                         </div>
-                        <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                        <div className="mt-1 font-mono text-lg font-medium text-[#1A1918] tabular-nums">
                           {formatSleepHours(item.avgSleep)}
-                          <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">小时</span>
+                          <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">小时</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-xs text-[#6A716E]">在服方案与最新评分</div>
-                        <div className="mt-1 flex items-baseline gap-3 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                        <div className="text-xs text-[#76726B]">在服方案与最新评分</div>
+                        <div className="mt-1 flex items-baseline gap-3 font-mono text-lg font-medium text-[#1A1918] tabular-nums">
                           <span>
                             {patient.medications.length}
-                            <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">种药</span>
+                            <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">种药</span>
                           </span>
-                          <span className="text-xs font-normal text-[#6A716E]">·</span>
+                          <span className="text-xs font-normal text-[#76726B]">·</span>
                           <span>
                             {item.latestScore !== null ? (
                               <>
                                 {Math.round(item.latestScore)}
-                                <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">分</span>
+                                <span className="ml-1 font-sans text-xs font-normal text-[#76726B]">分</span>
                               </>
                             ) : (
-                              <span className="font-sans text-xs font-normal text-[#6A716E]">暂无报告</span>
+                              <span className="font-sans text-xs font-normal text-[#76726B]">暂无报告</span>
                             )}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Footer: Baseline Notes & Risk Flags */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(22,25,24,0.06)] pt-3 text-xs">
-                      <p className="text-[#525856]">{patient.baseline_notes}</p>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(26,25,24,0.06)] pt-3 text-xs">
+                      <p className="text-[#57544F]">{patient.baseline_notes}</p>
                       {item.riskFlags.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {item.riskFlags.map((flag) => (
