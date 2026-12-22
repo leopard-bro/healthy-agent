@@ -55,6 +55,7 @@ class TelemetryCollector:
         self._hitl_events: Counter[tuple[str, str]] = Counter()
         self._guardrail_rewrites: int = 0
         self._rate_limit_blocked: int = 0
+        self._security_audit_events: Counter[tuple[str, str]] = Counter()
 
     def record_http_request(self, method: str, path: str, status_code: int, duration_ms: float) -> None:
         norm = normalize_route_path(path)
@@ -73,6 +74,10 @@ class TelemetryCollector:
     def record_rate_limit_blocked(self) -> None:
         with self._lock:
             self._rate_limit_blocked += 1
+
+    def record_security_audit_event(self, event_type: str, severity: str = "INFO") -> None:
+        with self._lock:
+            self._security_audit_events[(event_type or "UNKNOWN", severity or "INFO")] += 1
 
     def record_hitl_event(self, event_kind: str, interrupt_type: str) -> None:
         with self._lock:
@@ -168,6 +173,13 @@ class TelemetryCollector:
             lines.append("# HELP opencha_rate_limit_blocked_total Requests rejected by sliding-window rate limiter.")
             lines.append("# TYPE opencha_rate_limit_blocked_total counter")
             lines.append(f"opencha_rate_limit_blocked_total {self._rate_limit_blocked}")
+
+            lines.append("# HELP opencha_security_audit_events_total Persistent security & governance audit events.")
+            lines.append("# TYPE opencha_security_audit_events_total counter")
+            for (ev_type, sev), val in sorted(self._security_audit_events.items()):
+                lines.append(
+                    f'opencha_security_audit_events_total{{event_type="{_prom_escape(ev_type)}",severity="{_prom_escape(sev)}"}} {val}'
+                )
 
         if checkpointer_stats:
             lines.append("# HELP opencha_checkpointer_threads Persisted and interrupted LangGraph threads.")

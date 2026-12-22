@@ -1,5 +1,4 @@
 /** Fetch ReadableStream SSE client for real-time openCHA-CN Orchestrator explainability events */
-import { getStoredToken } from "./apiClient";
 
 export interface SSEEvent {
   event: string;
@@ -15,12 +14,11 @@ export async function streamChatTurn(
   },
   onEvent: (evt: SSEEvent) => void
 ): Promise<void> {
-  const token = getStoredToken();
   const resp = await fetch("/api/chat/stream", {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(payload),
   });

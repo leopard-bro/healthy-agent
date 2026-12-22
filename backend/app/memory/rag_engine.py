@@ -256,13 +256,21 @@ class ClinicalGuidelineRAGEngine:
         ids: list[str] = []
         docs: list[str] = []
         metas: list[dict] = []
+        hashes: dict[str, str] = {}
         bm25_docs: list[tuple[str, str]] = []
+        db_hash_dirty = False
 
         for g in rows:
             kw_text = " ".join(g.keywords or [])
             full_doc = f"{g.title}（{g.category}）关键词：{kw_text}。内容：{g.content}"
+            doc_hash = hashlib.sha256(full_doc.encode("utf-8")).hexdigest()
+            if getattr(g, "content_hash", None) != doc_hash:
+                g.content_hash = doc_hash
+                db_hash_dirty = True
+
             ids.append(g.code)
             docs.append(full_doc)
+            hashes[g.code] = doc_hash
             bm25_docs.append((g.code, full_doc))
             metas.append(
                 {
@@ -270,6 +278,7 @@ class ClinicalGuidelineRAGEngine:
                     "category": g.category,
                     "title": g.title,
                     "source_org": g.source_org,
+                    "content_hash": doc_hash,
                 }
             )
             self._meta_cache[g.code] = {
@@ -279,19 +288,47 @@ class ClinicalGuidelineRAGEngine:
                 "source_org": g.source_org,
                 "keywords": g.keywords or [],
                 "content": g.content,
+                "content_hash": doc_hash,
             }
+
+        if db_hash_dirty:
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
 
         self._bm25.build(bm25_docs)
 
-        # Skip redundant Ollama re-embedding if persistent collection already has all docs
-        existing_count = 0
+        # Content-hash incremental diff sync: re-embed ONLY added/modified guidelines, delete removed ones
+        existing_hashes: dict[str, str] = {}
         try:
-            existing_count = int(self._collection.count())
+            existing = self._collection.get(include=["metadatas"])
+            ex_ids = existing.get("ids") or []
+            ex_metas = existing.get("metadatas") or []
+            for eid, emeta in zip(ex_ids, ex_metas):
+                existing_hashes[str(eid)] = str((emeta or {}).get("content_hash") or "")
         except Exception:
-            existing_count = 0
+            existing_hashes = {}
 
-        if existing_count != len(ids) or not self._is_semantic_model():
-            self._collection.upsert(ids=ids, documents=docs, metadatas=metas)
+        current_id_set = set(ids)
+        stale_ids = [eid for eid in existing_hashes.keys() if eid not in current_id_set]
+        if stale_ids:
+            try:
+                self._collection.delete(ids=stale_ids)
+            except Exception:
+                pass
+
+        changed_ids: list[str] = []
+        changed_docs: list[str] = []
+        changed_metas: list[dict] = []
+        for code, doc_text, meta in zip(ids, docs, metas):
+            if existing_hashes.get(code) != hashes[code]:
+                changed_ids.append(code)
+                changed_docs.append(doc_text)
+                changed_metas.append(meta)
+
+        if changed_ids:
+            self._collection.upsert(ids=changed_ids, documents=changed_docs, metadatas=changed_metas)
         return len(ids)
 
     def count(self) -> int:

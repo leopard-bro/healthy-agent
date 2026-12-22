@@ -13,27 +13,23 @@ import type {
   VitalPoint,
 } from "./types";
 
-const TOKEN_KEY = "opencha_cn_jwt";
+const LEGACY_TOKEN_KEY = "opencha_cn_jwt";
 
-export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setStoredToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+/** One-time cleanup of any legacy localStorage JWT now superseded by HttpOnly Cookie auth. */
+export function purgeLegacyStoredToken() {
+  try {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+  } catch {
+    // ignore storage access errors in restricted contexts
+  }
 }
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getStoredToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-  const resp = await fetch(path, { ...init, headers });
+  const resp = await fetch(path, { ...init, credentials: "include", headers });
   if (!resp.ok) {
     let detail = `请求失败 (${resp.status})`;
     try {
@@ -56,6 +52,11 @@ export const apiClient = {
     apiFetch<{ access_token: string; user: UserInfo }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
+    }),
+
+  logout: () =>
+    apiFetch<{ logged_out: boolean }>("/api/auth/logout", {
+      method: "POST",
     }),
 
   getMe: () => apiFetch<UserInfo>("/api/auth/me"),
@@ -143,7 +144,7 @@ export const apiClient = {
   getObservabilitySummary: () => apiFetch<ObservabilitySummary>("/api/metrics/summary"),
 
   getPrometheusMetricsText: async (): Promise<string> => {
-    const resp = await fetch("/metrics");
+    const resp = await fetch("/metrics", { credentials: "include" });
     if (!resp.ok) throw new Error(`拉取 Prometheus /metrics 失败 (${resp.status})`);
     return resp.text();
   },

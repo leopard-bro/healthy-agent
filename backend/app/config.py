@@ -42,6 +42,21 @@ class Settings:
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = int(os.getenv("OPENCHA_JWT_EXPIRE_MINUTES", "120"))
 
+    # Production Storage & Auth Hardening (P3)
+    data_encryption_key: str = os.getenv("OPENCHA_DATA_ENCRYPTION_KEY", "")
+    checkpoint_cache_max_threads: int = int(os.getenv("OPENCHA_CHECKPOINT_CACHE_MAX_THREADS", "256"))
+    auth_cookie_name: str = os.getenv("OPENCHA_AUTH_COOKIE_NAME", "opencha_session")
+    auth_cookie_secure: bool = os.getenv("OPENCHA_COOKIE_SECURE", "false").lower() == "true"
+    auth_cookie_samesite: str = os.getenv("OPENCHA_COOKIE_SAMESITE", "lax").lower()
+    cors_allow_origins: tuple[str, ...] = tuple(
+        o.strip()
+        for o in os.getenv(
+            "OPENCHA_CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
+        ).split(",")
+        if o.strip()
+    )
+
     # LLM Adapter config (C10: OpenAI-compatible via openai.AsyncOpenAI — defaults to local Ollama qwen3:8b)
     llm_mode: str = os.getenv("OPENCHA_LLM_MODE", "auto").lower()  # auto | openai | ollama | offline
     llm_base_url: str = os.getenv("OPENCHA_LLM_BASE_URL", "http://127.0.0.1:11434/v1")

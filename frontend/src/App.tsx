@@ -24,7 +24,7 @@ import { BrandMark } from "./components/ui/HealthVisuals";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import loginHeroImg from "./assets/login-hero.jpg";
 import { getRoleProfile, ROLE_PROFILES, type ActiveTab } from "./config/roleConfig";
-import { apiClient, getStoredToken, setStoredToken } from "./services/apiClient";
+import { apiClient, purgeLegacyStoredToken } from "./services/apiClient";
 import { streamChatTurn } from "./services/sseStream";
 import type {
   ChatMessageItem,
@@ -134,18 +134,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    purgeLegacyStoredToken();
     refreshHealth();
     apiClient.getDemoAccounts().then((r) => setDemoAccounts(r.accounts)).catch(() => {});
 
-    if (getStoredToken()) {
-      apiClient
-        .getMe()
-        .then((u) => {
-          setUser(u);
-          setActiveTab(getRoleProfile(u.role).defaultTab);
-        })
-        .catch(() => setStoredToken(null));
-    }
+    apiClient
+      .getMe()
+      .then((u) => {
+        setUser(u);
+        setActiveTab(getRoleProfile(u.role).defaultTab);
+      })
+      .catch(() => {
+        // Not signed in yet; remain on login view
+      });
   }, [refreshHealth]);
 
   const loadWorkspaceData = useCallback(async () => {
@@ -196,7 +197,6 @@ export default function App() {
     setLoggingIn(true);
     try {
       const resp = await apiClient.login(username, password);
-      setStoredToken(resp.access_token);
       setUser(resp.user);
       refreshHealth();
       const prof = getRoleProfile(resp.user.role);
@@ -217,7 +217,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    setStoredToken(null);
+    apiClient.logout().catch(() => {});
     setUser(null);
     setPatients([]);
     setMessages([]);

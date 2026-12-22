@@ -232,7 +232,9 @@ export interface HealthProbeInfo {
   orchestrator: string;
   checkpointer?: {
     backend: string;
+    serializer?: string;
     cached_threads: number;
+    cache_limit?: number;
     persisted_threads: number;
     interrupted_threads: number;
   };
@@ -240,6 +242,8 @@ export interface HealthProbeInfo {
   middleware: {
     database: string;
     cache: string;
+    rate_limiter?: string;
+    field_encryption?: string;
     vector_store: string;
     embedding_model?: string;
     vector_docs: number;

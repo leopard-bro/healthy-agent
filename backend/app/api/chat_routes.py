@@ -8,8 +8,10 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.gateway.audit import log_security_event
 from app.gateway.auth import assert_patient_access, get_current_user
 from app.gateway.pii_sanitizer import pii_sanitizer
+from app.memory.session_memory import session_memory
 from app.models.database import get_db
 from app.models.entities import ChatMessage, ChatSession, ExecutionTrace, LangGraphCheckpointSnapshot, Patient, User, utcnow
 from app.models.schemas import ChatResumeRequest, ChatTurnRequest, SessionRenameRequest
@@ -236,8 +238,8 @@ def delete_session(
     db.execute(delete(LangGraphCheckpointSnapshot).where(LangGraphCheckpointSnapshot.thread_id == session_id))
     db.delete(sess)
     db.commit()
-    # Best-effort eviction from in-memory checkpointer cache if present
-    storage = getattr(orchestrator_core.checkpointer, "storage", None)
-    if isinstance(storage, dict):
-        storage.pop(session_id, None)
+    # Atomically evict in-memory checkpointer (storage/blobs/writes/LRU) and Redis short-term caches
+    orchestrator_core.checkpointer.evict_thread(session_id)
+    session_memory.clear_session(session_id)
+    log_security_event("SESSION_DELETED", user.username, f"session_id={session_id} patient_id={sess.patient_id}")
     return {"deleted": True, "id": session_id}

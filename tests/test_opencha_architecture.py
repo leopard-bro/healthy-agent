@@ -23,6 +23,8 @@ def client():
 def _login(client: TestClient, username: str, password: str) -> str:
     r = client.post("/api/auth/login", json={"username": username, "password": password})
     assert r.status_code == 200, r.text
+    # Isolate Bearer-header test cases from shared TestClient cookie jar
+    client.cookies.clear()
     return r.json()["access_token"]
 
 
@@ -669,6 +671,292 @@ def test_p2_session_clean_title_rename_and_delete(client: TestClient):
     sessions_after = client.get("/api/chat/sessions?patient_id=p001", headers=h_p1).json()
     assert all(s["id"] != sid for s in sessions_after)
     assert client.get(f"/api/chat/sessions/{sid}/messages", headers=h_p1).status_code == 404
+
+
+# ==================== P3 Production Storage & Security Hardening Suite ====================
+
+
+def test_p3_aes_gcm_field_encryption_at_rest(client: TestClient):
+    """Verify patients PII & chat_messages.content are stored as AES-256-GCM enc:v1:... ciphertext at SQL level."""
+    from sqlalchemy import text
+
+    from app.gateway.crypto import ENC_PREFIX
+    from app.models.database import engine
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    secret_phone = "13912349876"
+    r_turn = client.post(
+        "/api/chat/turn",
+        json={
+            "patient_id": "p001",
+            "message": f"我叫张建国，手机{secret_phone}，帮我分析近14天血压趋势",
+        },
+        headers=headers,
+    )
+    assert r_turn.status_code == 200
+    sid = r_turn.json()["final"]["session_id"]
+
+    # Raw SQL inspection (bypassing ORM TypeDecorator) must show ciphertext only
+    with engine.connect() as conn:
+        pat_row = conn.execute(
+            text("SELECT phone, id_card, medical_card_no FROM patients WHERE id = 'p001'")
+        ).fetchone()
+        assert pat_row is not None
+        for col in pat_row:
+            assert str(col).startswith(ENC_PREFIX), f"Expected encrypted PII column, got: {col!r}"
+        assert "13871238821" not in str(pat_row[0])
+        assert "420106197005142318" not in str(pat_row[1])
+
+        msg_rows = conn.execute(
+            text("SELECT role, content FROM chat_messages WHERE session_id = :sid"),
+            {"sid": sid},
+        ).fetchall()
+        assert len(msg_rows) >= 2
+        for _role, raw_content in msg_rows:
+            assert str(raw_content).startswith(ENC_PREFIX)
+            assert secret_phone not in str(raw_content)
+
+    # Authorized ORM/API access still transparently decrypts & masks properly
+    p_resp = client.get("/api/patients/p001", headers=headers)
+    assert p_resp.status_code == 200
+    assert "****" in p_resp.json()["masked_phone"]
+
+    m_resp = client.get(f"/api/chat/sessions/{sid}/messages", headers=headers)
+    assert m_resp.status_code == 200
+    assert any(secret_phone in m["content"] for m in m_resp.json() if m["role"] == "user")
+
+
+def test_p3_zero_pickle_checkpointer_lru_and_pii_scrub(client: TestClient):
+    """Verify Checkpointer writes safe UTF-8 JSON v2 (zero pickle), scrubs raw PII, and enforces bounded LRU."""
+    import json
+    from sqlalchemy import text
+
+    from app.models.database import engine
+    from app.orchestrator.core import orchestrator_core
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    secret_phone = "13766668888"
+    secret_id = "42010619880101999X"
+    r1 = client.post(
+        "/api/chat/turn",
+        json={
+            "patient_id": "p001",
+            "message": f"我叫张建国，手机{secret_phone}，身份证{secret_id}，今天牙疼可以吃布洛芬吗？",
+            "hitl_confirm_high_risk": True,
+        },
+        headers=headers,
+    )
+    assert r1.status_code == 200
+    assert r1.json()["final"]["interrupted"] is True
+    sid = r1.json()["final"]["session_id"]
+
+    # Raw payload_blob in DB must be valid UTF-8 JSON v2 and contain ZERO raw PII
+    with engine.connect() as conn:
+        row = conn.execute(
+            text(
+                "SELECT payload_blob, serializer_version, payload_size_bytes FROM langgraph_checkpoints WHERE thread_id = :sid"
+            ),
+            {"sid": sid},
+        ).fetchone()
+    assert row is not None
+    blob, ser_ver, size_bytes = row
+    assert ser_ver == 2
+    assert size_bytes == len(blob) and size_bytes > 0
+    decoded_text = bytes(blob).decode("utf-8")
+    envelope = json.loads(decoded_text)
+    assert envelope["v"] == 2
+    assert envelope["format"] == "langgraph_json_typed_v2"
+    assert secret_phone not in decoded_text
+    assert secret_id not in decoded_text
+
+    # Bounded LRU eviction test: shrink limit temporarily, hydrate multiple threads, confirm eviction & re-hydration
+    cp = orchestrator_core.checkpointer
+    orig_limit = cp._max_cached_threads
+    try:
+        cp._max_cached_threads = 2
+        sids: list[str] = [sid]
+        for _ in range(2):
+            rx = client.post("/api/chat/turn", json={"patient_id": "p001", "message": "我最近不太舒服"}, headers=headers)
+            assert rx.status_code == 200
+            sids.append(rx.json()["final"]["session_id"])
+
+        assert len(cp._lru) <= 2
+        assert sid not in cp.storage  # oldest thread evicted from RAM
+
+        # Re-querying evicted thread lazily re-hydrates from JSON v2 DB snapshot
+        ck = client.get(f"/api/chat/sessions/{sid}/checkpoint", headers=headers)
+        assert ck.status_code == 200
+        assert ck.json()["is_interrupted"] is True
+        assert sid in cp.storage
+    finally:
+        cp._max_cached_threads = orig_limit
+
+
+def test_p3_session_delete_evicts_cache_and_checkpointer_memory(client: TestClient):
+    """Verify DELETE /api/chat/sessions/{id} clears Redis/memory cache and all checkpointer dicts while retaining audit trace."""
+    from app.memory.redis_cache import cache_adapter
+    from app.memory.session_memory import session_memory
+    from app.orchestrator.core import orchestrator_core
+
+    tok = _login(client, "patient_zhang", "123456")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    r = client.post(
+        "/api/chat/turn",
+        json={"patient_id": "p001", "message": "帮我分析近14天血压和睡眠趋势"},
+        headers=headers,
+    )
+    assert r.status_code == 200
+    sid = r.json()["final"]["session_id"]
+    tid = r.json()["final"]["trace_id"]
+
+    # Confirm cache & checkpointer populated
+    assert cache_adapter.get_json(session_memory._hist_key(sid)) is not None
+    assert sid in orchestrator_core.checkpointer.storage
+
+    r_del = client.delete(f"/api/chat/sessions/{sid}", headers=headers)
+    assert r_del.status_code == 200
+
+    # Cache and all in-memory checkpointer structures for sid must be evicted
+    assert cache_adapter.get_json(session_memory._hist_key(sid)) is None
+    assert sid not in orchestrator_core.checkpointer.storage
+    assert not any(k[0] == sid for k in orchestrator_core.checkpointer.blobs.keys())
+    assert not any(k[0] == sid for k in orchestrator_core.checkpointer.writes.keys())
+
+    # Append-only ExecutionTrace audit record must remain intact
+    tr = client.get(f"/api/traces/{tid}", headers=headers)
+    assert tr.status_code == 200
+    assert tr.json()["trace_id"] == tid
+
+
+def test_p3_security_audit_log_persistence_and_rbac(client: TestClient):
+    """Verify security events persist in security_audit_logs and /api/metrics/audit-logs enforces ADMIN RBAC."""
+    p_tok = _login(client, "patient_zhang", "123456")
+    d_tok = _login(client, "doctor_lin", "123456")
+    a_tok = _login(client, "admin", "admin123")
+
+    # Non-admins must be blocked (403)
+    assert client.get("/api/metrics/audit-logs", headers={"Authorization": f"Bearer {p_tok}"}).status_code == 403
+    assert client.get("/api/metrics/audit-logs", headers={"Authorization": f"Bearer {d_tok}"}).status_code == 403
+
+    # Trigger a failed login event
+    r_bad = client.post("/api/auth/login", json={"username": "nonexistent_user", "password": "wrong"})
+    assert r_bad.status_code == 401
+
+    r_logs = client.get("/api/metrics/audit-logs?limit=30", headers={"Authorization": f"Bearer {a_tok}"})
+    assert r_logs.status_code == 200
+    logs = r_logs.json()
+    ev_types = {row["event_type"] for row in logs}
+    assert {"LOGIN_SUCCESS", "LOGIN_FAILED"}.issubset(ev_types)
+
+    # Prometheus must expose security audit metric
+    prom = client.get("/metrics").text
+    assert "opencha_security_audit_events_total" in prom
+
+
+def test_p3_rag_content_hash_incremental_resync(client: TestClient):
+    """Verify modifying a guideline's content (without changing total doc count) triggers SHA-256 incremental RAG update."""
+    from app.memory.rag_engine import rag_engine
+    from app.models.database import SessionLocal
+    from app.models.entities import ClinicalGuideline
+
+    db = SessionLocal()
+    try:
+        g = db.get(ClinicalGuideline, "G-HTN-01")
+        assert g is not None
+        orig_content = g.content
+        orig_hash = g.content_hash
+        marker = "【P3内容指纹校验标记XYZ99】"
+        try:
+            g.content = orig_content + marker
+            db.add(g)
+            db.commit()
+
+            rag_engine.rebuild_index(db)
+            db.refresh(g)
+            assert g.content_hash != orig_hash
+            got = rag_engine._collection.get(ids=["G-HTN-01"], include=["documents", "metadatas"])
+            assert marker in got["documents"][0]
+            assert got["metadatas"][0]["content_hash"] == g.content_hash
+        finally:
+            g.content = orig_content
+            db.add(g)
+            db.commit()
+            rag_engine.rebuild_index(db)
+    finally:
+        db.close()
+
+
+def test_p3_alembic_upgrade_head_on_clean_db(tmp_path):
+    """Verify Alembic migrations 0001 -> 0002 run cleanly from scratch on an empty SQLite database."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    from sqlalchemy import create_engine, inspect
+
+    backend_dir = Path(__file__).resolve().parent.parent / "backend"
+    temp_db = tmp_path / "alembic_clean.db"
+    db_url = f"sqlite:///{temp_db.as_posix()}"
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "alembic", "-x", f"db_url={db_url}", "upgrade", "head"],
+        cwd=str(backend_dir),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Alembic upgrade failed:\nSTDOUT:{proc.stdout}\nSTDERR:{proc.stderr}"
+
+    eng = create_engine(db_url)
+    insp = inspect(eng)
+    tables = set(insp.get_table_names())
+    assert {
+        "users",
+        "patients",
+        "vital_records",
+        "medications",
+        "clinical_guidelines",
+        "chat_sessions",
+        "chat_messages",
+        "execution_traces",
+        "health_reports",
+        "tool_configs",
+        "langgraph_checkpoints",
+        "security_audit_logs",
+        "alembic_version",
+    }.issubset(tables)
+
+    ckpt_cols = {c["name"] for c in insp.get_columns("langgraph_checkpoints")}
+    assert {"serializer_version", "payload_size_bytes"}.issubset(ckpt_cols)
+    eng.dispose()
+
+
+def test_p3_httponly_cookie_auth_and_logout():
+    """Verify dual-track HttpOnly Cookie auth works without Authorization header and logout revokes the cookie."""
+    with TestClient(app) as cookie_client:
+        r_login = cookie_client.post("/api/auth/login", json={"username": "patient_zhang", "password": "123456"})
+        assert r_login.status_code == 200
+        set_cookie = r_login.headers.get("set-cookie", "")
+        assert "opencha_session=" in set_cookie
+        assert "HttpOnly" in set_cookie or "httponly" in set_cookie.lower()
+
+        # Authenticated request using HttpOnly cookie only (no Authorization header)
+        r_me = cookie_client.get("/api/auth/me")
+        assert r_me.status_code == 200
+        assert r_me.json()["username"] == "patient_zhang"
+
+        # Logout clears cookie -> subsequent /api/auth/me must return 401
+        r_out = cookie_client.post("/api/auth/logout")
+        assert r_out.status_code == 200
+        assert r_out.json()["logged_out"] is True
+
+        r_after = cookie_client.get("/api/auth/me")
+        assert r_after.status_code == 401
+
 
 
 

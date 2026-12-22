@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.gateway.audit import log_security_event
-from app.gateway.auth import create_access_token, get_current_user, verify_password
+from app.gateway.auth import create_access_token, decode_access_token, get_current_user, verify_password
 from app.models.database import get_db
 from app.models.entities import User
 from app.models.schemas import LoginRequest, LoginResponse, UserOut
@@ -29,11 +30,12 @@ def list_demo_accounts():
 
 
 @router.post("/login", response_model=LoginResponse)
-def login(req: LoginRequest, db: Session = Depends(get_db)):
+def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.username == req.username))
     now = datetime.now(timezone.utc)
+    client_ip = request.client.host if request.client else None
     if not user:
-        log_security_event("LOGIN_FAILED", req.username, "invalid_credentials")
+        log_security_event("LOGIN_FAILED", req.username, "invalid_credentials", client_ip=client_ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户名或密码错误")
 
     if user.locked_until:
@@ -45,9 +47,9 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         user.failed_attempts = (user.failed_attempts or 0) + 1
         if user.failed_attempts >= 5:
             user.locked_until = now + timedelta(minutes=15)
-            log_security_event("ACCOUNT_LOCKED", user.username, "5_failed_attempts")
+            log_security_event("ACCOUNT_LOCKED", user.username, "5_failed_attempts", severity="HIGH", client_ip=client_ip)
         else:
-            log_security_event("LOGIN_FAILED", user.username, f"attempt={user.failed_attempts}")
+            log_security_event("LOGIN_FAILED", user.username, f"attempt={user.failed_attempts}", client_ip=client_ip)
         db.add(user)
         db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户名或密码错误")
@@ -58,7 +60,16 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     db.commit()
 
     token = create_access_token(user)
-    log_security_event("LOGIN_SUCCESS", user.username, f"role={user.role}")
+    response.set_cookie(
+        key=settings.auth_cookie_name,
+        value=token,
+        httponly=True,
+        secure=settings.auth_cookie_secure,
+        samesite=settings.auth_cookie_samesite,
+        max_age=settings.jwt_expire_minutes * 60,
+        path="/",
+    )
+    log_security_event("LOGIN_SUCCESS", user.username, f"role={user.role}", client_ip=client_ip)
     return LoginResponse(
         access_token=token,
         user=UserOut(
@@ -69,6 +80,36 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             linked_patient_id=user.linked_patient_id,
         ),
     )
+
+
+@router.post("/logout")
+def logout(request: Request, response: Response):
+    """Clear HttpOnly session cookie and record logout audit event."""
+    actor = "anonymous"
+    token = request.cookies.get(settings.auth_cookie_name)
+    if not token:
+        auth_hdr = request.headers.get("authorization") or ""
+        if auth_hdr.lower().startswith("bearer "):
+            token = auth_hdr[7:].strip()
+    if token:
+        try:
+            payload = decode_access_token(token)
+            actor = str(payload.get("username") or payload.get("sub") or "anonymous")
+        except Exception:
+            pass
+    response.delete_cookie(
+        key=settings.auth_cookie_name,
+        path="/",
+        samesite=settings.auth_cookie_samesite,
+        secure=settings.auth_cookie_secure,
+    )
+    log_security_event(
+        "LOGOUT",
+        actor,
+        "session_cookie_cleared",
+        client_ip=request.client.host if request.client else None,
+    )
+    return {"logged_out": True}
 
 
 @router.get("/me", response_model=UserOut)

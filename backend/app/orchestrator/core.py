@@ -289,11 +289,14 @@ class OrchestratorCore:
         db: Session = cfg["db"]
         patient = db.get(Patient, state["patient_id"])
         known_names = [patient.name] if patient else []
-        san = pii_sanitizer.sanitize(state["raw_message"], known_names=known_names)
+        # Read raw user input from transient request-scoped config (never persisted in checkpoint snapshots!)
+        raw_input = str(cfg.pop("raw_message", None) or state.get("raw_message") or "")
+        san = pii_sanitizer.sanitize(raw_input, known_names=known_names)
         # Keep reversible PII mapping strictly in transient request-scoped dict (never persisted to checkpoint!)
         cfg["pii_mapping"].update(san.mapping)
         self._record_node_span(config, "pii_guard", "PII 隐私脱敏网关", t0)
         return {
+            "raw_message": "",
             "sanitized_text": san.sanitized_text,
             "fail_closed": san.fail_closed_triggered,
             "pii_summary": {
@@ -310,7 +313,9 @@ class OrchestratorCore:
         cfg = config["configurable"]
         db: Session = cfg["db"]
         sid = state["session_id"]
-        history = session_memory.get_recent_history(db, sid)
+        patient = db.get(Patient, state["patient_id"])
+        known_names = [patient.name] if patient else []
+        history = session_memory.get_recent_history(db, sid, known_names=known_names)
         pending = None if state.get("clarification_resolved") else session_memory.get_pending_clarification(db, sid)
         available_tools = tool_registry.list_enabled_descriptors(db)
         intent = await intent_clarifier.analyze_with_llm(
@@ -358,7 +363,7 @@ class OrchestratorCore:
         prev_pii = state.get("pii_summary") or {}
         merged_entities = list(dict.fromkeys((prev_pii.get("entities") or []) + san.entities))
         return {
-            "raw_message": reply_text,
+            "raw_message": "",
             "sanitized_text": merged_query,
             "trace_id": cfg.get("trace_id", state["trace_id"]),
             "t_start": cfg.get("t_start", time.perf_counter()),
@@ -657,32 +662,38 @@ class OrchestratorCore:
         t_start = time.perf_counter()
         trace_id = f"trc_{uuid.uuid4().hex[:12]}"
 
+        pat = db.get(Patient, patient_id)
+        known_names = [pat.name] if pat else []
+        pre_san = pii_sanitizer.sanitize(message, known_names=known_names)
+
         sess = db.get(ChatSession, session_id) if session_id else None
         if sess is None:
             session_id = session_id or f"sess_{patient_id}_{uuid.uuid4().hex[:8]}"
-            pat = db.get(Patient, patient_id)
-            title_san = pii_sanitizer.sanitize(message, known_names=[pat.name] if pat else []).sanitized_text
             sess = ChatSession(
                 id=session_id,
                 patient_id=patient_id,
                 user_id=user.id,
-                title=_build_clean_session_title(title_san),
+                title=_build_clean_session_title(pre_san.sanitized_text),
             )
             db.add(sess)
             db.commit()
 
+        # ChatMessage.content is transparently encrypted at rest via EncryptedText (AES-256-GCM),
+        # while Redis short-term cache stores strictly PII-sanitized text only.
         db.add(ChatMessage(session_id=session_id, role="user", content=message))
         db.commit()
-        session_memory.append_turn_cache(session_id, "user", message)
+        session_memory.append_turn_cache(session_id, "user", pre_san.sanitized_text)
 
-        # Build RunnableConfig carrying thread_id (Checkpointer key) & non-serializable runtime handles
-        transient_pii_map: dict[str, str] = {}
+        # Build RunnableConfig carrying thread_id (Checkpointer key) & non-serializable runtime handles.
+        # Raw user message & reversible PII mapping stay strictly in transient request-scoped config.
+        transient_pii_map: dict[str, str] = dict(pre_san.mapping)
         node_spans: list[dict[str, Any]] = []
         run_config: RunnableConfig = {
             "configurable": {
                 "thread_id": session_id,
                 "db": db,
                 "user": user,
+                "raw_message": message,
                 "pii_mapping": transient_pii_map,
                 "node_spans": node_spans,
                 "trace_id": trace_id,
@@ -698,7 +709,8 @@ class OrchestratorCore:
             raise ValueError(f"会话 {session_id} 当前不存在挂起的 LangGraph interrupt() 断点")
 
         if is_resuming:
-            graph_input: Any = Command(resume=message)
+            # Pass strictly PII-sanitized resume value so even checkpoint pending-writes contain zero raw PII
+            graph_input: Any = Command(resume=pre_san.sanitized_text)
             yield {
                 "event": "stage_update",
                 "data": {
@@ -713,7 +725,7 @@ class OrchestratorCore:
                 "patient_id": patient_id,
                 "session_id": session_id,
                 "trace_id": trace_id,
-                "raw_message": message,
+                "raw_message": "",
                 "t_start": t_start,
                 "hitl_confirm_high_risk": hitl_confirm_high_risk,
                 "clarification_resolved": False,

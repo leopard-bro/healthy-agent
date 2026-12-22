@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.gateway.pii_sanitizer import pii_sanitizer
 from app.memory.redis_cache import cache_adapter
 from app.models.entities import ChatMessage, ChatSession
 
@@ -18,7 +19,12 @@ class SessionMemoryStore:
     def _clarify_key(self, session_id: str) -> str:
         return f"opencha:sess:{session_id}:clarify"
 
-    def get_recent_history(self, db: Session, session_id: str) -> list[dict]:
+    def get_recent_history(
+        self,
+        db: Session,
+        session_id: str,
+        known_names: list[str] | None = None,
+    ) -> list[dict]:
         cached = cache_adapter.get_json(self._hist_key(session_id))
         if isinstance(cached, list) and cached:
             return cached[-self.window_size :]
@@ -31,7 +37,12 @@ class SessionMemoryStore:
         )
         rows = list(db.scalars(stmt).all())
         rows.reverse()
-        history = [{"role": m.role, "content": m.content} for m in rows]
+        history: list[dict] = []
+        for m in rows:
+            content = m.content
+            if m.role == "user":
+                content = pii_sanitizer.sanitize(content, known_names=known_names).sanitized_text
+            history.append({"role": m.role, "content": content[:500]})
         if history:
             cache_adapter.set_json(self._hist_key(session_id), history, ttl_sec=7200)
         return history
@@ -40,6 +51,11 @@ class SessionMemoryStore:
         current = cache_adapter.get_json(self._hist_key(session_id)) or []
         current.append({"role": role, "content": content[:500]})
         cache_adapter.set_json(self._hist_key(session_id), current[-self.window_size :], ttl_sec=7200)
+
+    def clear_session(self, session_id: str) -> None:
+        """Evict all Redis/memory short-term cache keys associated with a deleted session."""
+        cache_adapter.delete(self._hist_key(session_id))
+        cache_adapter.delete(self._clarify_key(session_id))
 
     def get_pending_clarification(self, db: Session, session_id: str) -> dict | None:
         cached = cache_adapter.get_json(self._clarify_key(session_id))

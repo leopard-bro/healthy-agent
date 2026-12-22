@@ -63,11 +63,29 @@ class CacheAdapter:
             return
         self._mem[key] = (time.time() + ttl_sec, raw)
 
+    @property
+    def raw_redis_client(self):
+        """Expose underlying redis.Redis client (or None in local memory fallback mode)."""
+        return self._redis
+
     def delete(self, key: str) -> None:
         if self._redis is not None:
             self._redis.delete(key)
             return
         self._mem.pop(key, None)
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Non-blocking SCAN-based prefix eviction (safe for Redis & memory fallback)."""
+        deleted = 0
+        if self._redis is not None:
+            keys = list(self._redis.scan_iter(match=f"{prefix}*", count=200))
+            if keys:
+                deleted = int(self._redis.delete(*keys) or 0)
+            return deleted
+        for k in [key for key in self._mem.keys() if key.startswith(prefix)]:
+            self._mem.pop(k, None)
+            deleted += 1
+        return deleted
 
 
 cache_adapter = CacheAdapter()

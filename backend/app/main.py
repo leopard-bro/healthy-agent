@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth_routes, chat_routes, metrics_routes, patient_routes, report_routes, tool_routes, trace_routes
 from app.config import settings
-from app.gateway.rate_limiter import ProductionGatewayMiddleware
+from app.gateway.rate_limiter import ProductionGatewayMiddleware, rate_limiter
 from app.memory.rag_engine import rag_engine
 from app.memory.redis_cache import cache_adapter
 from app.models.database import SessionLocal, active_db_backend, init_db
@@ -28,7 +28,6 @@ async def lifespan(_app: FastAPI):
         seed_all_if_empty(db)
         tool_registry.sync_with_db(db)
         rag_engine.rebuild_index(db)
-        orchestrator_core.checkpointer.load_all_from_db()
     finally:
         db.close()
     yield
@@ -44,7 +43,7 @@ app = FastAPI(
 app.add_middleware(ProductionGatewayMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(settings.cors_allow_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -72,6 +71,8 @@ def health_probe():
         "middleware": {
             "database": active_db_backend,
             "cache": cache_adapter.backend_name,
+            "rate_limiter": rate_limiter.backend_name,
+            "field_encryption": "aes_256_gcm_v1",
             "vector_store": rag_engine.backend_name,
             "embedding_model": getattr(rag_engine, "embedding_backend", "deterministic"),
             "vector_docs": rag_engine.count(),

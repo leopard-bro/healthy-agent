@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, JSON, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.gateway.crypto import EncryptedString, EncryptedText
 from app.models.database import Base
 
 
@@ -34,9 +35,9 @@ class Patient(Base):
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     gender: Mapped[str] = mapped_column(String(16), nullable=False)
     age: Mapped[int] = mapped_column(Integer, nullable=False)
-    phone: Mapped[str] = mapped_column(String(32), nullable=False)
-    id_card: Mapped[str] = mapped_column(String(32), nullable=False)
-    medical_card_no: Mapped[str] = mapped_column(String(32), nullable=False)
+    phone: Mapped[str] = mapped_column(EncryptedString(256), nullable=False)
+    id_card: Mapped[str] = mapped_column(EncryptedString(256), nullable=False)
+    medical_card_no: Mapped[str] = mapped_column(EncryptedString(256), nullable=False)
     conditions: Mapped[list] = mapped_column(JSON, default=list)
     allergies: Mapped[list] = mapped_column(JSON, default=list)
     baseline_notes: Mapped[str] = mapped_column(Text, default="")
@@ -87,6 +88,7 @@ class ClinicalGuideline(Base):
     source_org: Mapped[str] = mapped_column(String(160), nullable=False)
     keywords: Mapped[list] = mapped_column(JSON, default=list)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class ChatSession(Base):
@@ -107,7 +109,7 @@ class ChatMessage(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     session_id: Mapped[str] = mapped_column(String(64), ForeignKey("chat_sessions.id"), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(24), nullable=False)  # user | assistant
-    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(EncryptedText(), nullable=False)
     trace_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("execution_traces.trace_id"), nullable=True)
     follow_ups: Mapped[list] = mapped_column(JSON, default=list)
     clarification_options: Mapped[list] = mapped_column(JSON, default=list)
@@ -169,6 +171,26 @@ class LangGraphCheckpointSnapshot(Base):
 
     thread_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     payload_blob: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    serializer_version: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    payload_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_interrupted: Mapped[bool] = mapped_column(Boolean, default=False)
     interrupt_type: Mapped[str | None] = mapped_column(String(48), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class SecurityAuditLog(Base):
+    """Append-only persistent security & governance audit log (P3-4)."""
+    __tablename__ = "security_audit_logs"
+    __table_args__ = (
+        Index("ix_audit_event_created", "event_type", "created_at"),
+        Index("ix_audit_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor: Mapped[str] = mapped_column(String(128), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="INFO", nullable=False)  # INFO | WARN | HIGH
+    client_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    detail: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
