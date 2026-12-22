@@ -1,19 +1,17 @@
-/** Clinician Cohort Follow-Up Overview — Risk Filter Pills, Sparklines, Score Rings & Left Accent Bars */
+/** Clinician Cohort Follow-Up Overview — Pure-Number KPIs, Stratified Triage Queue & Flat Trend Lines */
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  AlertCircle,
-  FileText,
-  MessageSquare,
-  PauseCircle,
-  Pill,
-  RefreshCw,
-  Users,
-} from "lucide-react";
+import { Activity, FileText, MessageSquare, RefreshCw } from "lucide-react";
 import { apiClient } from "../services/apiClient";
 import type { ChatSessionItem, HealthReportItem, PatientSummary, VitalPoint } from "../services/types";
-import { evaluateBpStatus, evaluateGlucoseStatus, evaluateSleepStatus } from "../utils/humanize";
-import { MiniSparkline, ScoreRing, SkeletonCohortList } from "./ui/HealthVisuals";
+import {
+  evaluateBpStatus,
+  evaluateGlucoseStatus,
+  evaluateSleepStatus,
+  formatBpPair,
+  formatGlucose,
+  formatSleepHours,
+} from "../utils/humanize";
+import { MiniSparkline, SkeletonCohortList } from "./ui/HealthVisuals";
 
 interface Props {
   patients: PatientSummary[];
@@ -27,7 +25,6 @@ interface PatientCohortMetrics {
   avgGlu: number;
   avgSleep: number;
   sbpSeries: number[];
-  latestBpText: string;
   reportCount: number;
   latestScore: number | null;
   interruptedSessions: number;
@@ -68,13 +65,12 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
             ? vitals.reduce((a, b) => a + b.sleep_hours, 0) / vitals.length
             : NaN;
 
-          const latest = vitals[vitals.length - 1];
           const interruptedSessions = sessions.filter((s) => s.is_interrupted).length;
 
           const riskFlags: string[] = [];
           let riskRank = 0;
           if (Number.isFinite(avgSbp) && (avgSbp >= 140 || avgDbp >= 90)) {
-            riskFlags.push("近14天血压均值偏高");
+            riskFlags.push("14天血压均值偏高");
             riskRank = Math.max(riskRank, 2);
           } else if (Number.isFinite(avgSbp) && (avgSbp >= 130 || avgDbp >= 85)) {
             riskFlags.push("血压略偏高");
@@ -100,7 +96,6 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
             avgGlu,
             avgSleep,
             sbpSeries: vitals.map((v) => v.systolic_bp),
-            latestBpText: latest ? `${latest.systolic_bp}/${latest.diastolic_bp}` : "-",
             reportCount: reports.length,
             latestScore: reports[0]?.health_score ?? null,
             interruptedSessions,
@@ -139,101 +134,88 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
   }, [rows, riskFilter]);
 
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-transparent p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="clinical-scroll h-full overflow-y-auto bg-[#F7F7F5] p-6 lg:p-8">
+      <div className="mx-auto max-w-[1440px] space-y-6">
+        {/* Quiet Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2.5 text-xl font-bold text-slate-900">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-md shadow-sky-600/20">
-                <Users className="h-5 w-5" />
-              </div>
-              签约慢病患者随访总览
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              基于近 14 天居家体征自动进行风险分层排序，优先关注指标异常与待复核患者
+            <h2 className="text-2xl font-semibold text-[#161918]">签约慢病患者随访总览</h2>
+            <p className="mt-1 text-sm text-[#525856]">
+              基于近 14 天居家体征自动进行风险分层排序，优先处理指标超标与待人工复核患者
             </p>
           </div>
           <button
             type="button"
             disabled={loading}
             onClick={() => loadCohort()}
-            className="glass-pill inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs ring-1 ring-slate-200/70 transition hover:bg-white disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-sm font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0] disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 text-sky-600 ${loading ? "animate-spin" : ""}`} />
-            刷新队列状态
+            <RefreshCw
+              className={`h-4 w-4 text-[#6A716E] ${loading ? "animate-spin" : ""}`}
+              strokeWidth={1.5}
+            />
+            <span>刷新队列</span>
           </button>
         </div>
 
-        {/* Cohort KPIs */}
+        {/* 4 Pure-Number KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>签约管理患者</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600">
-                <Users className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">签约管理患者</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
               {kpis.total}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">位</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">位</span>
             </div>
-            <p className="mt-2 text-xs text-slate-500">全部已接入居家体征连续监测</p>
+            <p className="mt-3 text-xs text-[#525856]">全部已接入近 14 天居家监测</p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>重点关注人群</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600">
-                <AlertCircle className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl font-bold tracking-tight text-rose-700 tabular-nums">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">重点关注人群</div>
+            <div
+              className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
+                kpis.highRisk > 0 ? "text-[#DC2626]" : "text-[#161918]"
+              }`}
+            >
               {kpis.highRisk}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">位</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">位</span>
             </div>
-            <p className="mt-2 text-xs text-slate-500">近 14 天血压/血糖超标或存在风险项</p>
+            <p className="mt-3 font-mono text-xs text-[#525856] tabular-nums">
+              占队列 {kpis.total > 0 ? Math.round((kpis.highRisk / kpis.total) * 100) : 0}% · 需优先随访
+            </p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>待人工复核会话</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
-                <PauseCircle className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl font-bold tracking-tight text-amber-700 tabular-nums">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">待人工复核会话</div>
+            <div
+              className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
+                kpis.interrupted > 0 ? "text-[#B45309]" : "text-[#161918]"
+              }`}
+            >
               {kpis.interrupted}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">个</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">个</span>
             </div>
-            <p className="mt-2 text-xs text-slate-500">触发高危用药或信息澄清挂起</p>
+            <p className="mt-3 text-xs text-[#525856]">高危用药冲突或信息澄清挂起</p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>已归档评估报告</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600">
-                <FileText className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">已归档评估报告</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
               {kpis.totalReports}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">份</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">份</span>
             </div>
-            <p className="mt-2 text-xs text-slate-500">可供门诊复诊对照查阅</p>
+            <p className="mt-3 text-xs text-[#525856]">可供门诊复诊对照查阅</p>
           </div>
         </div>
 
-        {/* Stratified Patient Cards with Risk Filter Pills */}
+        {/* Stratified Patient Triage List */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <h3 className="text-base font-bold text-slate-900">患者风险分层随访清单</h3>
-              <span className="text-xs text-slate-500">按风险等级从高到低排列</span>
+            <div className="flex items-baseline gap-3">
+              <h3 className="text-base font-semibold text-[#161918]">风险分层随访清单</h3>
+              <span className="text-xs text-[#6A716E]">按临床风险等级由高到低排列</span>
             </div>
 
-            {/* Interactive Glass Risk Filter Pills */}
-            <div className="glass-pill inline-flex flex-wrap items-center gap-1 rounded-2xl p-1 shadow-xs ring-1 ring-slate-200/70">
+            <div className="inline-flex flex-wrap items-center rounded-lg bg-[#EFEEEB] p-1">
               {(
                 [
                   { id: "ALL", label: "全部", count: rows.length },
@@ -248,13 +230,13 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
                     key={tab.id}
                     type="button"
                     onClick={() => setRiskFilter(tab.id)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`h-7 rounded-md px-3 text-xs font-medium tabular-nums transition-colors duration-150 ${
                       active
-                        ? "bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-sm"
-                        : "text-slate-600 hover:bg-white/80 hover:text-slate-900"
+                        ? "bg-[#FFFFFF] text-[#161918] shadow-[0_1px_2px_rgba(22,25,24,0.06)]"
+                        : "text-[#525856] hover:text-[#161918]"
                     }`}
                   >
-                    {tab.label} ({tab.count})
+                    {tab.label} <span className="font-mono text-[#6A716E]">{tab.count}</span>
                   </button>
                 );
               })}
@@ -264,184 +246,178 @@ export const PatientCohortOverview: React.FC<Props> = ({ patients, onOpenPatient
           {loading && rows.length === 0 ? (
             <SkeletonCohortList />
           ) : filteredRows.length === 0 ? (
-            <div className="card-soft rounded-3xl p-10 text-center text-sm text-slate-500">
-              当前风险筛选条件下暂无患者记录
+            <div className="surface-card rounded-xl p-10 text-center text-sm text-[#6A716E]">
+              当前筛选条件下暂无患者记录
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5">
+            <div className="space-y-4">
               {filteredRows.map((item) => {
                 const { patient } = item;
                 const bpSt = evaluateBpStatus(item.avgSbp, item.avgDbp);
                 const gluSt = evaluateGlucoseStatus(item.avgGlu);
                 const slpSt = evaluateSleepStatus(item.avgSleep);
-                const riskPill =
+                const riskMeta =
                   item.riskRank >= 2
                     ? {
                         label: "重点随访",
-                        cls: "bg-rose-50/90 text-rose-700 ring-rose-200/80",
-                        accentBorder: "border-l-4 border-l-rose-500",
-                        sparkColor: "#e11d48",
+                        cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+                        borderCls: "border-l-[3px] border-l-[#DC2626]",
+                        sparkColor: "#DC2626",
                       }
                     : item.riskRank === 1
                     ? {
                         label: "常规关注",
-                        cls: "bg-amber-50/90 text-amber-800 ring-amber-200/80",
-                        accentBorder: "border-l-4 border-l-amber-500",
-                        sparkColor: "#d97706",
+                        cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+                        borderCls: "border-l-[3px] border-l-[#B45309]",
+                        sparkColor: "#B45309",
                       }
                     : {
                         label: "控制平稳",
-                        cls: "bg-emerald-50/90 text-emerald-700 ring-emerald-200/80",
-                        accentBorder: "border-l-4 border-l-emerald-500",
-                        sparkColor: "#059669",
+                        cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+                        borderCls: "border-l-[3px] border-l-[#15803D]",
+                        sparkColor: "#1E4E79",
                       };
 
                 return (
                   <div
                     key={patient.id}
-                    className={`card-soft glass-card-hover animate-fade-slide-up rounded-3xl p-6 ${riskPill.accentBorder}`}
+                    className={`surface-card animate-fade-rise rounded-xl p-5 ${riskMeta.borderCls}`}
                   >
-                    {/* Top Row: Identity + Risk Badge + Actions */}
+                    {/* Top Row: Patient Identity + Actions */}
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <h4 className="text-lg font-bold text-slate-900">{patient.name}</h4>
-                          <span className="text-sm text-slate-500">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-base font-semibold text-[#161918]">{patient.name}</h4>
+                          <span className="font-mono text-xs text-[#6A716E] tabular-nums">
                             {patient.gender} · {patient.age}岁
                           </span>
-                          <span className={`shrink-0 whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-semibold ring-1 ${riskPill.cls}`}>
-                            {riskPill.label}
+                          <span className={`rounded px-2 py-0.5 text-xs font-medium ${riskMeta.cls}`}>
+                            {riskMeta.label}
                           </span>
                           {item.interruptedSessions > 0 && (
-                            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-100/90 px-3 py-0.5 text-xs font-semibold text-amber-900">
-                              <PauseCircle className="h-3.5 w-3.5" />
-                              {item.interruptedSessions} 个待确认会话
+                            <span className="rounded border border-[#B45309]/25 bg-[#FFFBEB] px-2 py-0.5 font-mono text-xs font-medium text-[#B45309] tabular-nums">
+                              {item.interruptedSessions} 个待确认
                             </span>
                           )}
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#525856]">
                           {patient.conditions.map((c) => (
                             <span
                               key={c}
-                              className="rounded-full bg-sky-50/90 px-3 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-200/80"
+                              className="rounded border border-[rgba(22,25,24,0.08)] bg-[#F3F3F0] px-2 py-0.5 text-[#161918]"
                             >
                               {c}
                             </span>
                           ))}
-                          <span className="text-xs text-slate-500">
+                          <span className="text-[#6A716E]">
                             过敏史：{patient.allergies.join("、") || "无已知过敏"}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => onOpenPatientTab(patient.id, "chat")}
-                          className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-sky-600/20 transition hover:from-sky-700 hover:to-blue-700"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#1E4E79] px-3 text-xs font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#173D60] active:scale-[0.98]"
                         >
-                          <MessageSquare className="h-4 w-4" />
-                          进入临床问诊
+                          <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <span>临床问诊</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenPatientTab(patient.id, "vitals")}
-                          className="glass-pill inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200/70 transition hover:bg-white"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
                         >
-                          <Activity className="h-4 w-4 text-sky-600" />
-                          体征曲线
+                          <Activity className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+                          <span>体征曲线</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenPatientTab(patient.id, "reports")}
-                          className="glass-pill inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200/70 transition hover:bg-white"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
                         >
-                          <FileText className="h-4 w-4 text-sky-600" />
-                          评估报告 ({item.reportCount})
+                          <FileText className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+                          <span className="tabular-nums">评估报告 ({item.reportCount})</span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Middle Row: 4 Clinical Snapshots with Sparkline & Score Ring */}
-                    <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-                      <div className="flex flex-col justify-between rounded-2xl border border-white/80 bg-white/60 p-3.5 ring-1 ring-slate-200/50 backdrop-blur-sm">
-                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="truncate">14天血压趋势</span>
-                          <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${bpSt.cls}`}>
-                            {bpSt.label}
-                          </span>
-                        </div>
-                        <div className="mt-2 flex items-end justify-between gap-2">
-                          <div className="text-lg font-bold text-slate-900 tabular-nums">
-                            {Number.isFinite(item.avgSbp)
-                              ? `${item.avgSbp.toFixed(0)}/${item.avgDbp.toFixed(0)}`
-                              : "-"}
-                            <span className="ml-1 text-xs font-normal text-slate-400">mmHg</span>
-                          </div>
-                          <MiniSparkline
-                            values={item.sbpSeries}
-                            threshold={140}
-                            color={riskPill.sparkColor}
-                            width={86}
-                            height={30}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col justify-between rounded-2xl border border-white/80 bg-white/60 p-3.5 ring-1 ring-slate-200/50 backdrop-blur-sm">
-                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="truncate">平均空腹血糖</span>
-                          <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${gluSt.cls}`}>
-                            {gluSt.label}
-                          </span>
-                        </div>
-                        <div className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
-                          {Number.isFinite(item.avgGlu) ? item.avgGlu.toFixed(2) : "-"}{" "}
-                          <span className="text-xs font-normal text-slate-400">mmol/L</span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col justify-between rounded-2xl border border-white/80 bg-white/60 p-3.5 ring-1 ring-slate-200/50 backdrop-blur-sm">
-                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="truncate">平均夜间睡眠</span>
-                          <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${slpSt.cls}`}>
-                            {slpSt.label}
-                          </span>
-                        </div>
-                        <div className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
-                          {Number.isFinite(item.avgSleep) ? item.avgSleep.toFixed(1) : "-"}{" "}
-                          <span className="text-xs font-normal text-slate-400">小时</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/60 p-3.5 ring-1 ring-slate-200/50 backdrop-blur-sm">
+                    {/* Aligned 4-Column Clinical Metrics Row (No nested sub-cards) */}
+                    <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[rgba(22,25,24,0.08)] pt-4 sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="flex items-end justify-between gap-3">
                         <div>
-                          <div className="flex items-center gap-1 text-xs text-slate-500">
-                            <Pill className="h-3.5 w-3.5 text-rose-500" />
-                            <span>在服方案 / 评分</span>
+                          <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                            <span className={`h-1.5 w-1.5 rounded-full ${bpSt.dotCls}`} />
+                            <span>14 天平均血压</span>
                           </div>
-                          <div className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
-                            {patient.medications.length} 种药
+                          <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                            {formatBpPair(item.avgSbp, item.avgDbp)}
+                            <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">mmHg</span>
                           </div>
-                          {item.latestScore === null && (
-                            <span className="text-xs text-slate-400">暂无报告</span>
-                          )}
                         </div>
-                        {item.latestScore !== null && (
-                          <ScoreRing score={item.latestScore} size={46} strokeWidth={4.5} />
-                        )}
+                        <MiniSparkline
+                          values={item.sbpSeries}
+                          threshold={140}
+                          color={riskMeta.sparkColor}
+                          width={88}
+                          height={28}
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                          <span className={`h-1.5 w-1.5 rounded-full ${gluSt.dotCls}`} />
+                          <span>平均空腹血糖 · {gluSt.label}</span>
+                        </div>
+                        <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                          {formatGlucose(item.avgGlu)}
+                          <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">mmol/L</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs text-[#6A716E]">
+                          <span className={`h-1.5 w-1.5 rounded-full ${slpSt.dotCls}`} />
+                          <span>平均夜间睡眠 · {slpSt.label}</span>
+                        </div>
+                        <div className="mt-1 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                          {formatSleepHours(item.avgSleep)}
+                          <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">小时</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-xs text-[#6A716E]">在服方案与最新评分</div>
+                        <div className="mt-1 flex items-baseline gap-3 font-mono text-lg font-medium text-[#161918] tabular-nums">
+                          <span>
+                            {patient.medications.length}
+                            <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">种药</span>
+                          </span>
+                          <span className="text-xs font-normal text-[#6A716E]">·</span>
+                          <span>
+                            {item.latestScore !== null ? (
+                              <>
+                                {Math.round(item.latestScore)}
+                                <span className="ml-1 font-sans text-xs font-normal text-[#6A716E]">分</span>
+                              </>
+                            ) : (
+                              <span className="font-sans text-xs font-normal text-[#6A716E]">暂无报告</span>
+                            )}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Footer: Baseline Notes & Clinical Alert Chips */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/60 pt-3.5 text-xs">
-                      <p className="text-slate-600">{patient.baseline_notes}</p>
+                    {/* Footer: Baseline Notes & Risk Flags */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(22,25,24,0.06)] pt-3 text-xs">
+                      <p className="text-[#525856]">{patient.baseline_notes}</p>
                       {item.riskFlags.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {item.riskFlags.map((flag) => (
                             <span
                               key={flag}
-                              className="rounded-full bg-rose-50/90 px-2.5 py-0.5 font-medium text-rose-700 ring-1 ring-rose-200/70"
+                              className="rounded border border-[#DC2626]/20 bg-[#FEF2F2] px-2 py-0.5 text-[#DC2626]"
                             >
                               {flag}
                             </span>

@@ -4,28 +4,28 @@ function renderInline(
   text: string,
   onCitationClick?: (code: string) => void
 ): React.ReactNode[] {
-  // Highlight bold **...**, italic *...*, inline code `...`, and clinical citation tags [G-XXX-01]
+  // Highlight bold **...**, emphasis *...* (no CJK italic), inline code `...`, and clinical citation ticks [G-XXX-01]
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[G-[A-Z]+-\d+\])/g);
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-semibold text-slate-900">
+        <strong key={idx} className="font-semibold text-[#161918]">
           {part.slice(2, -2)}
         </strong>
       );
     }
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
       return (
-        <em key={idx} className="italic text-slate-500">
+        <span key={idx} className="font-medium text-[#525856]">
           {part.slice(1, -1)}
-        </em>
+        </span>
       );
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
         <code
           key={idx}
-          className="rounded-md bg-slate-100/90 px-1.5 py-0.5 font-mono text-[13px] text-slate-700 ring-1 ring-slate-200/70"
+          className="rounded border border-[rgba(22,25,24,0.08)] bg-[#F3F3F0] px-1.5 py-0.5 font-mono text-xs text-[#161918]"
         >
           {part.slice(1, -1)}
         </code>
@@ -39,20 +39,20 @@ function renderInline(
             key={idx}
             type="button"
             onClick={() => onCitationClick(code)}
-            className="mx-0.5 inline-flex cursor-pointer items-center rounded-md bg-teal-50/90 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-teal-200/90 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-teal-100/90 hover:shadow-xs"
+            className="evidence-tick mx-1 inline-flex cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F766E]"
             title="点击查看权威临床指南溯源"
           >
-            指南 {code}
+            [{code}]
           </button>
         );
       }
       return (
         <span
           key={idx}
-          className="mx-0.5 inline-flex items-center rounded-md bg-teal-50/90 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-teal-200/80"
+          className="evidence-tick mx-1 inline-flex items-center"
           title="权威临床指南循证编号"
         >
-          指南 {code}
+          [{code}]
         </span>
       );
     }
@@ -96,23 +96,26 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className="my-4 overflow-x-auto rounded-2xl border border-white/80 bg-white/70 shadow-xs ring-1 ring-slate-200/70 backdrop-blur-sm"
+          className="my-4 overflow-x-auto rounded-lg border border-[rgba(22,25,24,0.08)] bg-[#FFFFFF]"
         >
-          <table className="w-full border-collapse text-left text-[13.5px]">
-            <thead className="bg-slate-100/80 text-slate-800">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="border-b border-[rgba(22,25,24,0.08)] bg-[#F7F7F5] text-xs text-[#525856]">
               <tr>
                 {headers.map((h, hi) => (
-                  <th key={hi} className="whitespace-nowrap px-3 py-2.5 font-semibold">
+                  <th key={hi} className="whitespace-nowrap px-3 py-2 font-medium">
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100/90">
+            <tbody className="divide-y divide-[rgba(22,25,24,0.06)]">
               {rows.map((row, ri) => (
-                <tr key={ri} className={ri % 2 === 1 ? "bg-slate-50/50" : "bg-white/60"}>
+                <tr
+                  key={ri}
+                  className="bg-[#FFFFFF] transition-colors duration-150 hover:bg-[#F7F7F5]"
+                >
                   {row.map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2.5 text-slate-700">
+                    <td key={ci} className="px-3 py-2 text-sm text-[#161918] tabular-nums">
                       {renderInline(cell, onCitationClick)}
                     </td>
                   ))}
@@ -127,19 +130,22 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     if (line.startsWith("# ")) {
       blocks.push(
-        <h1 key={i} className="mb-3 mt-1 text-xl font-bold text-slate-900">
+        <h1 key={i} className="mb-3 mt-1 text-lg font-semibold text-[#161918]">
           {renderInline(line.slice(2), onCitationClick)}
         </h1>
       );
     } else if (line.startsWith("## ")) {
       blocks.push(
-        <h2 key={i} className="mb-2 mt-5 border-b border-slate-200/70 pb-2 text-[17px] font-bold text-slate-900">
+        <h2
+          key={i}
+          className="mb-2 mt-5 border-b border-[rgba(22,25,24,0.08)] pb-2 text-base font-semibold text-[#161918]"
+        >
           {renderInline(line.slice(3), onCitationClick)}
         </h2>
       );
     } else if (line.startsWith("### ")) {
       blocks.push(
-        <h3 key={i} className="mb-1.5 mt-4 text-base font-bold text-teal-900">
+        <h3 key={i} className="mb-2 mt-4 text-sm font-semibold text-[#161918]">
           {renderInline(line.slice(4), onCitationClick)}
         </h3>
       );
@@ -147,31 +153,35 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       blocks.push(
         <div
           key={i}
-          className="my-3 rounded-2xl border border-slate-200/70 bg-slate-50/75 px-4 py-3 text-[13.5px] leading-relaxed text-slate-600 backdrop-blur-xs"
+          className="my-3 rounded-r-lg border-l-2 border-[#0F766E]/60 bg-[#F7F7F5] px-4 py-3 text-sm leading-6 text-[#525856]"
         >
           {renderInline(line.slice(2), onCitationClick)}
         </div>
       );
     } else if (line.trim() === "---") {
-      blocks.push(<hr key={i} className="my-4 border-slate-200/70" />);
+      blocks.push(<hr key={i} className="my-4 border-[rgba(22,25,24,0.08)]" />);
     } else if (/^[-*]\s+/.test(line.trim())) {
       blocks.push(
-        <div key={i} className="my-1.5 flex gap-2.5 pl-1 text-[15px] leading-7 text-slate-700">
-          <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" />
-          <div className="min-w-0 flex-1">{renderInline(line.trim().replace(/^[-*]\s+/, ""), onCitationClick)}</div>
+        <div key={i} className="my-1 flex gap-2 pl-1 text-sm leading-6 text-[#161918]">
+          <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-[#6A716E]" />
+          <div className="min-w-0 flex-1">
+            {renderInline(line.trim().replace(/^[-*]\s+/, ""), onCitationClick)}
+          </div>
         </div>
       );
     } else if (/^\d+\.\s+/.test(line.trim())) {
       const m = line.trim().match(/^(\d+\.)\s+(.*)$/);
       blocks.push(
-        <div key={i} className="my-1.5 flex gap-2.5 pl-1 text-[15px] leading-7 text-slate-700">
-          <span className="shrink-0 font-semibold text-teal-800">{m?.[1]}</span>
+        <div key={i} className="my-1 flex gap-2 pl-1 text-sm leading-6 text-[#161918]">
+          <span className="shrink-0 font-mono text-xs leading-6 text-[#525856] tabular-nums">
+            {m?.[1]}
+          </span>
           <div className="min-w-0 flex-1">{renderInline(m?.[2] || "", onCitationClick)}</div>
         </div>
       );
     } else if (line.trim()) {
       blocks.push(
-        <p key={i} className="my-2 text-[15px] leading-7 text-slate-700">
+        <p key={i} className="my-2 text-sm leading-6 text-[#161918]">
           {renderInline(line, onCitationClick)}
         </p>
       );
@@ -180,10 +190,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   }
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       {blocks}
       {isStreaming && (
-        <span className="inline-flex items-center text-teal-600" aria-hidden="true">
+        <span className="inline-flex items-center text-[#0F766E]" aria-hidden="true">
           <span className="streaming-caret" />
         </span>
       )}

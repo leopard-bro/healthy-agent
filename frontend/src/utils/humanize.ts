@@ -1,8 +1,9 @@
-/** Human-friendly clinical label mapping & health status helpers (separates user-facing UX from backend technical jargon). */
+/** Clinical label mapping, unified number formatting & restrained status badge helpers */
 
 export interface StatusBadgeInfo {
   label: string;
   cls: string;
+  dotCls: string;
 }
 
 export function formatRoleLabel(role: string): string {
@@ -21,29 +22,28 @@ export function formatRoleLabel(role: string): string {
 export function formatStageLabel(stage?: string | null, rawLabel?: string | null): string {
   switch (stage) {
     case "pii_guard":
-      return "正在加密保护您的隐私信息...";
+      return "正在本地脱敏隐私信息";
     case "intent":
-      return "正在理解您的健康问题...";
+      return "正在解析健康问题意图";
     case "stage1":
-      return "正在查阅近期体征记录与权威医学指南...";
+      return "正在查阅体征记录与临床指南";
     case "stage2":
-      return "正在综合评估健康趋势与风险...";
+      return "正在计算趋势与综合风险";
     case "synthesis":
-      return "正在为您整理专业健康建议...";
+      return "正在生成循证健康建议";
     case "hitl_resumed":
-      return "已收到您的确认，继续为您分析...";
+      return "已收到确认，继续生成分析";
     default:
       break;
   }
-  if (!rawLabel) return "正在为您分析健康信息...";
-  // Fallback sanitization in case an unmapped backend label arrives
-  if (rawLabel.includes("PII") || rawLabel.includes("脱敏")) return "正在加密保护您的隐私信息...";
-  if (rawLabel.includes("意图")) return "正在理解您的健康问题...";
-  if (rawLabel.includes("阶段 1")) return "正在查阅近期体征记录与权威医学指南...";
-  if (rawLabel.includes("阶段 2")) return "正在综合评估健康趋势与风险...";
-  if (rawLabel.includes("生成") || rawLabel.includes("护栏")) return "正在为您整理专业健康建议...";
-  if (rawLabel.includes("HITL")) return "已收到您的确认，继续为您分析...";
-  return "正在为您分析健康信息...";
+  if (!rawLabel) return "正在分析健康信息";
+  if (rawLabel.includes("PII") || rawLabel.includes("脱敏")) return "正在本地脱敏隐私信息";
+  if (rawLabel.includes("意图")) return "正在解析健康问题意图";
+  if (rawLabel.includes("阶段 1")) return "正在查阅体征记录与临床指南";
+  if (rawLabel.includes("阶段 2")) return "正在计算趋势与综合风险";
+  if (rawLabel.includes("生成") || rawLabel.includes("护栏")) return "正在生成循证健康建议";
+  if (rawLabel.includes("HITL")) return "已收到确认，继续生成分析";
+  return "正在分析健康信息";
 }
 
 export function formatIntentLabel(intentType?: string | null): string {
@@ -68,17 +68,17 @@ export function formatIntentLabel(intentType?: string | null): string {
 }
 
 export function formatEngineLabel(engineMode?: string | null): string {
-  if (!engineMode) return "本地智能健康引擎";
+  if (!engineMode) return "本地健康引擎";
   if (engineMode.startsWith("ollama:")) {
     const model = engineMode.slice(7);
-    return `本地大模型 (${model})`;
+    return `本地模型 ${model}`;
   }
   if (engineMode.startsWith("openai:") || engineMode === "llm_openai_compatible") {
-    return "智能循证模型";
+    return "循证推理模型";
   }
   if (engineMode === "clarifier_direct") return "对话引导确认";
-  if (engineMode === "hitl_interrupt_paused") return "等待人工安全确认";
-  if (engineMode === "hitl_safety_abort") return "已按确认安全终止";
+  if (engineMode === "hitl_interrupt_paused") return "等待人工确认";
+  if (engineMode === "hitl_safety_abort") return "已按确认终止";
   if (engineMode === "offline_fallback_timeout") return "本地应急规则引擎";
   if (engineMode === "offline_deterministic") return "本地临床规则引擎";
   return engineMode;
@@ -100,10 +100,26 @@ export function formatPiiEntityName(entity: string): string {
   return entity;
 }
 
+/** Unified clinical number formatting across all screens */
+export function formatBpPair(sbp: number, dbp: number): string {
+  if (!Number.isFinite(sbp) || !Number.isFinite(dbp)) return "-";
+  return `${Math.round(sbp)}/${Math.round(dbp)}`;
+}
+
+export function formatGlucose(value: number): string {
+  if (!Number.isFinite(value)) return "-";
+  return value.toFixed(2);
+}
+
+export function formatSleepHours(value: number): string {
+  if (!Number.isFinite(value)) return "-";
+  return value.toFixed(1);
+}
+
 export function formatDuration(ms?: number | null): string {
   if (!ms || ms <= 0) return "";
-  if (ms < 1000) return `${Math.round(ms)} 毫秒`;
-  return `${(ms / 1000).toFixed(1)} 秒`;
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
 }
 
 export function formatShortDate(iso?: string | null): string {
@@ -119,41 +135,89 @@ export function formatShortDate(iso?: string | null): string {
 
 export function evaluateBpStatus(sbp: number, dbp: number): StatusBadgeInfo {
   if (!Number.isFinite(sbp) || !Number.isFinite(dbp)) {
-    return { label: "暂无数据", cls: "bg-slate-100 text-slate-600" };
+    return {
+      label: "暂无数据",
+      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      dotCls: "bg-[#9CA3AF]",
+    };
   }
   if (sbp >= 140 || dbp >= 90) {
-    return { label: "偏高 · 需关注", cls: "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80" };
+    return {
+      label: "偏高",
+      cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+      dotCls: "bg-[#DC2626]",
+    };
   }
   if (sbp >= 130 || dbp >= 85) {
-    return { label: "略偏高", cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80" };
+    return {
+      label: "略偏高",
+      cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+      dotCls: "bg-[#B45309]",
+    };
   }
-  return { label: "正常范围", cls: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80" };
+  return {
+    label: "正常范围",
+    cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+    dotCls: "bg-[#15803D]",
+  };
 }
 
 export function evaluateGlucoseStatus(glu: number): StatusBadgeInfo {
   if (!Number.isFinite(glu)) {
-    return { label: "暂无数据", cls: "bg-slate-100 text-slate-600" };
+    return {
+      label: "暂无数据",
+      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      dotCls: "bg-[#9CA3AF]",
+    };
   }
   if (glu < 3.9) {
-    return { label: "偏低 · 注意低血糖", cls: "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80" };
+    return {
+      label: "偏低",
+      cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+      dotCls: "bg-[#DC2626]",
+    };
   }
   if (glu > 7.0) {
-    return { label: "偏高 · 需控糖", cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80" };
+    return {
+      label: "偏高",
+      cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+      dotCls: "bg-[#B45309]",
+    };
   }
-  return { label: "控制良好", cls: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80" };
+  return {
+    label: "控制良好",
+    cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+    dotCls: "bg-[#15803D]",
+  };
 }
 
 export function evaluateSleepStatus(hours: number): StatusBadgeInfo {
   if (!Number.isFinite(hours)) {
-    return { label: "暂无数据", cls: "bg-slate-100 text-slate-600" };
+    return {
+      label: "暂无数据",
+      cls: "bg-[#F3F3F0] text-[#6A716E] border border-[rgba(22,25,24,0.08)]",
+      dotCls: "bg-[#9CA3AF]",
+    };
   }
   if (hours < 6.0) {
-    return { label: "明显不足", cls: "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80" };
+    return {
+      label: "明显不足",
+      cls: "bg-[#FEF2F2] text-[#DC2626] border border-[#DC2626]/20",
+      dotCls: "bg-[#DC2626]",
+    };
   }
   if (hours < 7.0) {
-    return { label: "略偏少", cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80" };
+    return {
+      label: "略偏少",
+      cls: "bg-[#FFFBEB] text-[#B45309] border border-[#B45309]/20",
+      dotCls: "bg-[#B45309]",
+    };
   }
-  return { label: "充足规律", cls: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80" };
+  return {
+    label: "充足规律",
+    cls: "bg-[#F0FDF4] text-[#15803D] border border-[#15803D]/20",
+    dotCls: "bg-[#15803D]",
+  };
 }
 
 export function formatToolFriendlyName(toolName: string, fallbackDisplay?: string): string {

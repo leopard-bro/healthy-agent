@@ -2,22 +2,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  BookOpen,
-  Cpu,
-  Database,
+  Eye,
+  EyeOff,
   FileText,
   Gauge,
-  GitBranch,
-  HeartPulse,
-  Lock,
   LogOut,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  Pill,
-  Server,
-  ShieldCheck,
-  User,
   Users,
   Wrench,
 } from "lucide-react";
@@ -28,7 +20,9 @@ import { PluginManager } from "./components/PluginManager";
 import { ReportModal } from "./components/ReportModal";
 import { TraceInspector } from "./components/TraceInspector";
 import { VitalsDashboard } from "./components/VitalsDashboard";
+import { BrandMark } from "./components/ui/HealthVisuals";
 import { ToastContainer } from "./components/ui/ToastContainer";
+import loginHeroImg from "./assets/login-hero.jpg";
 import { getRoleProfile, ROLE_PROFILES, type ActiveTab } from "./config/roleConfig";
 import { apiClient, getStoredToken, setStoredToken } from "./services/apiClient";
 import { streamChatTurn } from "./services/sseStream";
@@ -51,13 +45,25 @@ import type {
 } from "./services/types";
 import { formatEngineLabel, formatIntentLabel, formatStageLabel } from "./utils/humanize";
 
-const TAB_ICONS: Record<ActiveTab, React.ComponentType<{ className?: string }>> = {
+const TAB_ICONS: Record<ActiveTab, React.ComponentType<{ className?: string; strokeWidth?: number | string }>> = {
   cohort: Users,
   chat: MessageSquare,
   vitals: Activity,
   reports: FileText,
   plugins: Wrench,
   observability: Gauge,
+};
+
+const LOGIN_HEADLINE: Record<"PATIENT" | "CLINICIAN" | "ADMIN", [string, string]> = {
+  PATIENT: ["居家慢病监测", "每条建议有据可循"],
+  CLINICIAN: ["慢病风险分层", "循证随访一览清晰"],
+  ADMIN: ["本地模型与工具", "全链路可控可溯"],
+};
+
+const LOGIN_SUBTITLE: Record<"PATIENT" | "CLINICIAN" | "ADMIN", string> = {
+  PATIENT: "结合居家体征、在服药物与权威指南，本地脱敏可溯源。",
+  CLINICIAN: "聚合居家体征、用药禁忌与临床指南，辅助随访决策。",
+  ADMIN: "本地推理、隐私审计与外部 MCP 服务，一站式可观测。",
 };
 
 function createInitialSteps(): LiveExecutionStep[] {
@@ -74,6 +80,7 @@ export default function App() {
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
   const [username, setUsername] = useState("patient_zhang");
   const [password, setPassword] = useState("123456");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -198,8 +205,8 @@ export default function App() {
       setTraceDrawerOpen(false);
       setSidebarCollapsed(false);
       pushToast({
-        title: `欢迎回来，${resp.user.display_name.split("（")[0]}`,
-        description: `已进入${prof.brandName}`,
+        title: `已进入 ${prof.brandName}`,
+        description: `当前账号：${resp.user.display_name.split("（")[0]}`,
         tone: "success",
       });
     } catch (err) {
@@ -274,7 +281,7 @@ export default function App() {
     setMessages((prev) => [...prev, userMsg]);
     setIsStreaming(true);
     setHasStreamedContent(false);
-    setLiveStageLabel("正在为您加密连接健康助手...");
+    setLiveStageLabel("正在连接本地健康分析引擎");
 
     let stepTracker: LiveExecutionStep[] = createInitialSteps();
     setLiveSteps(stepTracker);
@@ -363,7 +370,7 @@ export default function App() {
             setActiveTrace({ ...draftTrace });
             const toolCount = stages.reduce((acc, st) => acc + st.tools.length, 0);
             if (toolCount > 0) {
-              updateStep("tools", "active", `正在调度 ${toolCount} 项工具`);
+              updateStep("tools", "active", `调度 ${toolCount} 项工具`);
             }
           } else if (evt.event === "tool_result") {
             draftTrace = {
@@ -454,8 +461,8 @@ export default function App() {
                   setReports(rpts);
                   setSelectedReportId(String(d.report_id));
                   pushToast({
-                    title: "已自动生成健康评估报告",
-                    description: "可前往「健康报告」页查看完整评分与导出",
+                    title: "已生成健康评估报告",
+                    description: "可在健康报告页查看完整评分与导出",
                     tone: "success",
                   });
                 })
@@ -551,191 +558,172 @@ export default function App() {
     return resp.message;
   };
 
-  // ==================== SPLIT-HERO GLASSMORPHISM LOGIN SCREEN ====================
+  // ==================== FULL-BLEED 58/42 EDITORIAL SPLIT LOGIN SCREEN ====================
   if (!user) {
     const matchedDemo = demoAccounts.find((a) => a.username === username);
     const previewProfile = getRoleProfile(matchedDemo?.role ?? "PATIENT");
+    const roleOrder: ("PATIENT" | "CLINICIAN" | "ADMIN")[] = ["PATIENT", "CLINICIAN", "ADMIN"];
+
+    const selectDemoRole = (targetRole: "PATIENT" | "CLINICIAN" | "ADMIN") => {
+      const acc = demoAccounts.find((a) => a.role === targetRole);
+      if (acc) {
+        setUsername(acc.username);
+        setPassword(acc.password_hint);
+      } else {
+        const defaults: Record<"PATIENT" | "CLINICIAN" | "ADMIN", [string, string]> = {
+          PATIENT: ["patient_zhang", "123456"],
+          CLINICIAN: ["doctor_lin", "123456"],
+          ADMIN: ["admin", "admin123"],
+        };
+        setUsername(defaults[targetRole][0]);
+        setPassword(defaults[targetRole][1]);
+      }
+      setLoginError(null);
+    };
 
     return (
-      <div className="med-mesh-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 lg:p-10">
+      <div className="grid min-h-screen grid-cols-1 bg-[#FFFFFF] lg:grid-cols-12">
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-        {/* Dynamic Role-Reactive Ambient Light Orbs */}
-        <div
-          className={`animate-ambient-float pointer-events-none fixed -left-24 -top-24 h-96 w-96 rounded-full bg-gradient-to-br opacity-80 blur-3xl transition-all duration-700 ${previewProfile.theme.ambientWash}`}
-        />
-        <div
-          className={`animate-ambient-float pointer-events-none fixed -bottom-24 -right-24 h-[28rem] w-[28rem] rounded-full bg-gradient-to-tl opacity-75 blur-3xl transition-all duration-700 ${previewProfile.theme.ambientWash}`}
-          style={{ animationDelay: "-5s" }}
-        />
+        {/* Left 58% Full-Height Editorial Still-Life Visual Stage (Unobstructed) */}
+        <section className="relative hidden overflow-hidden bg-[#E7E4DC] lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:p-8 xl:p-12">
+          <img
+            src={loginHeroImg}
+            alt="清晨阳光下浅色石材桌面上的居家血压监测仪、浅亚麻临床手记与清水"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_74%]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-72"
+            style={{
+              background:
+                "linear-gradient(to bottom, rgba(235, 232, 224, 0.72) 0%, rgba(235, 232, 224, 0.2) 60%, rgba(235, 232, 224, 0) 100%)",
+            }}
+          />
 
-        <div className="relative z-10 grid w-full max-w-5xl grid-cols-1 items-center gap-7 lg:grid-cols-12">
-          {/* Left Hero Glass Showcase */}
-          <div className="card-soft animate-fade-slide-up overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-7">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/70 backdrop-blur-sm">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                本地引擎就绪 · {formatEngineLabel(llmMode)}
-              </div>
-              <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200/70 tabular-nums">
-                临床指南库 {healthInfo?.middleware.vector_docs ?? 50} 篇
-              </span>
+          {/* Top-Left Brand + Editorial Copy Resting on Calm Sunlit Plaster Wall */}
+          <div className="animate-fade-rise relative z-10">
+            <div className="flex h-7 items-center gap-2.5">
+              <BrandMark color={previewProfile.theme.accentHex} size={26} />
+              <span className="text-base font-semibold text-[#161918]">openCHA-CN</span>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-xl transition-all duration-500 ${previewProfile.theme.heroGradient}`}
-              >
-                <HeartPulse className="h-8 w-8" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                  {previewProfile.brandName}
-                </h1>
-                <p className="mt-1.5 text-[15px] text-slate-600">{previewProfile.brandSubtitle}</p>
-              </div>
-            </div>
-
-            {/* Decorative ECG Telemetry Glass Strip */}
-            <div className="mt-7 overflow-hidden rounded-2xl border border-white/90 bg-gradient-to-r from-white/75 via-white/60 to-white/75 p-4 ring-1 ring-slate-200/60">
-              <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>实时健康监测与循证分析链路</span>
-                <span className={`font-semibold ${previewProfile.theme.accentText}`}>
-                  当前视图：{previewProfile.roleLabel}
-                </span>
-              </div>
-              <svg viewBox="0 0 480 64" className="h-14 w-full">
-                <defs>
-                  <linearGradient id="heroEcgGrad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor={previewProfile.theme.accentHex} stopOpacity="0.15" />
-                    <stop offset="50%" stopColor={previewProfile.theme.accentHex} stopOpacity="1" />
-                    <stop offset="100%" stopColor={previewProfile.theme.accentHex} stopOpacity="0.25" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0 36 L62 36 L78 36 L88 22 L98 48 L108 10 L118 54 L128 32 L140 36 L210 36 L226 36 L236 20 L246 46 L256 8 L266 56 L276 30 L288 36 L360 36 L376 36 L386 24 L396 46 L406 14 L416 52 L426 34 L438 36 L480 36"
-                  fill="none"
-                  stroke="url(#heroEcgGrad)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-
-            {/* 3 Frosted Feature Tiles */}
-            <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              <div className="rounded-2xl border border-white/85 bg-white/60 p-4 ring-1 ring-slate-200/50 backdrop-blur-md">
-                <div className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl ${previewProfile.theme.softTag}`}>
-                  <Lock className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-sm font-bold text-slate-900">本地隐私脱敏</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">身份信息自动隐藏，全链路安全审计</p>
-              </div>
-              <div className="rounded-2xl border border-white/85 bg-white/60 p-4 ring-1 ring-slate-200/50 backdrop-blur-md">
-                <div className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl ${previewProfile.theme.softTag}`}>
-                  <BookOpen className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-sm font-bold text-slate-900">循证指南检索</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">双路混合语义匹配与权威编号溯源</p>
-              </div>
-              <div className="rounded-2xl border border-white/85 bg-white/60 p-4 ring-1 ring-slate-200/50 backdrop-blur-md">
-                <div className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl ${previewProfile.theme.softTag}`}>
-                  <GitBranch className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-sm font-bold text-slate-900">多智能体编排</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">并发调度体征分析、用药与 MCP 工具</p>
-              </div>
+            <div className="mt-10 max-w-xl">
+              <h1 className="text-3xl font-semibold leading-snug text-[#161918] xl:text-4xl">
+                <span className="block">{LOGIN_HEADLINE[previewProfile.role][0]}</span>
+                <span className="block">{LOGIN_HEADLINE[previewProfile.role][1]}</span>
+              </h1>
+              <p className="mt-4 text-base leading-7 text-[#3F4543]">
+                {LOGIN_SUBTITLE[previewProfile.role]}
+              </p>
             </div>
           </div>
+        </section>
 
-          {/* Right Auth Glass Card */}
-          <div className="card-soft animate-fade-slide-up rounded-[2rem] p-7 sm:p-8 lg:col-span-5" style={{ animationDelay: "60ms" }}>
-            <div className="mb-6">
-              <h2 className="text-xl font-bold text-slate-900">登录工作台</h2>
-              <p className="mt-1 text-sm text-slate-500">选择体验身份或输入账号密码进入</p>
+        {/* Right 42% Full-Height Pure-White Auth Column (Zero Peripheral Small Text) */}
+        <section className="flex min-h-screen flex-col bg-[#FFFFFF] lg:col-span-5 lg:border-l lg:border-[rgba(22,25,24,0.08)]">
+          {/* Compact Mobile Still-Life Banner */}
+          <div className="relative h-44 w-full overflow-hidden bg-[#E7E4DC] lg:hidden">
+            <img
+              src={loginHeroImg}
+              alt="清晨阳光下浅色石材桌面上的居家血压监测仪与临床手记"
+              className="h-full w-full object-cover object-[50%_72%]"
+            />
+          </div>
+
+          <div className="flex flex-1 flex-col justify-center p-6 sm:p-10 xl:p-12">
+            {/* Mobile-only Brand Header */}
+            <div className="mb-8 flex items-center gap-2 lg:hidden">
+              <BrandMark color={previewProfile.theme.accentHex} size={24} />
+              <span className="text-base font-semibold text-[#161918]">openCHA-CN</span>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">登录账号</label>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  placeholder="请输入您的账号"
-                  className={`w-full rounded-2xl border border-slate-200/90 bg-white/75 px-4 py-3 text-[15px] text-slate-900 outline-none transition focus:bg-white focus:ring-4 ${previewProfile.theme.ringFocus}`}
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">登录密码</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="请输入登录密码"
-                  className={`w-full rounded-2xl border border-slate-200/90 bg-white/75 px-4 py-3 text-[15px] text-slate-900 outline-none transition focus:bg-white focus:ring-4 ${previewProfile.theme.ringFocus}`}
-                />
-              </div>
-              {loginError && (
-                <div className="rounded-2xl bg-rose-50/90 px-4 py-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200">
-                  {loginError}
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={loggingIn}
-                className={`w-full rounded-2xl py-3.5 text-[15px] font-semibold transition disabled:opacity-60 ${previewProfile.theme.primaryBtn}`}
-              >
-                {loggingIn ? "正在安全登录..." : `以「${previewProfile.roleLabel}」身份进入工作台`}
-              </button>
-            </form>
+            {/* Optically Centered Clean Auth Form */}
+            <div className="mx-auto w-full max-w-[400px]">
+              <h2 className="text-2xl font-semibold text-[#161918]">登录工作台</h2>
 
-            {demoAccounts.length > 0 && (
-              <div className="mt-6 border-t border-slate-200/60 pt-5">
-                <p className="mb-3 text-xs font-semibold text-slate-500">切换演示角色（实时预览三套玻璃主题）：</p>
-                <div className="space-y-2.5">
-                  {demoAccounts.map((acc) => {
-                    const selected = username === acc.username;
-                    const rp = ROLE_PROFILES[acc.role] || ROLE_PROFILES.PATIENT;
-                    return (
-                      <button
-                        key={acc.username}
-                        type="button"
-                        onClick={() => {
-                          setUsername(acc.username);
-                          setPassword(acc.password_hint);
-                          setLoginError(null);
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition ${
-                          selected
-                            ? `${rp.theme.loginCardSelected} scale-[1.01]`
-                            : "border-white/80 bg-white/55 ring-1 ring-slate-200/60 hover:bg-white/90"
+              {/* Clean 3-Segment Role Switcher */}
+              <div className="mt-6 grid grid-cols-3 gap-1 rounded-lg border border-[rgba(22,25,24,0.06)] bg-[#F3F3F0] p-1">
+                {roleOrder.map((roleKey) => {
+                  const rp = ROLE_PROFILES[roleKey];
+                  const selected = previewProfile.role === roleKey;
+                  return (
+                    <button
+                      key={roleKey}
+                      type="button"
+                      onClick={() => selectDemoRole(roleKey)}
+                      className={`flex h-10 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors duration-150 ${
+                        selected
+                          ? "bg-[#FFFFFF] text-[#161918] shadow-[0_1px_2px_rgba(22,25,24,0.06)]"
+                          : "text-[#525856] hover:text-[#161918]"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          selected ? rp.theme.roleDot : "bg-[#C2C4C0]"
                         }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-800">{acc.label}</div>
-                          <div className="mt-0.5 truncate text-xs text-slate-500">{rp.loginDesc}</div>
-                        </div>
-                        <span
-                          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition ${
-                            selected ? rp.theme.loginBadgeSelected : "bg-white/90 text-slate-600 ring-1 ring-slate-200"
-                          }`}
-                        >
-                          {rp.roleLabel}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                      />
+                      <span>{rp.roleLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+
+              <form onSubmit={handleLogin} className="mt-6 space-y-5">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-[#525856]">账号</label>
+                  <input
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    placeholder="输入账号"
+                    className={`h-11 w-full rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#F7F7F5] px-4 text-sm text-[#161918] outline-none transition-colors duration-150 placeholder:text-[#6A716E] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-[#525856]">密码</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      placeholder="输入密码"
+                      className={`h-11 w-full rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#F7F7F5] pl-4 pr-11 text-sm text-[#161918] outline-none transition-colors duration-150 placeholder:text-[#6A716E] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#6A716E] transition-colors duration-150 hover:bg-[#EFEEEB] hover:text-[#161918]"
+                      aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                      title={showPassword ? "隐藏密码" : "显示密码"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                      ) : (
+                        <Eye className="h-4 w-4" strokeWidth={1.5} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {loginError && (
+                  <div className="rounded-lg border border-[#DC2626]/20 bg-[#FEF2F2] px-4 py-3 text-sm text-[#DC2626]">
+                    {loginError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loggingIn}
+                  className={`mt-2 h-11 w-full rounded-lg text-sm font-medium transition-[background-color,transform] duration-150 disabled:opacity-60 ${previewProfile.theme.primaryBtn}`}
+                >
+                  {loggingIn ? "正在验证登录" : `以${previewProfile.roleLabel}身份进入`}
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
     );
   }
@@ -753,58 +741,53 @@ export default function App() {
   const showSystemProbeCard = capabilities.showSystemProbeInSidebar && activeTab !== "chat";
   const showPatientCard = Boolean(activePatient) && !showSystemProbeCard;
   const enabledToolsCount = tools.filter((t) => t.enabled).length;
+  const userShortName = user.display_name.split("（")[0];
 
-  // ==================== MAIN ROLE-ADAPTIVE GLASSMORPHISM WORKBENCH ====================
+  // ==================== QUIET CLINICAL-PAPER WORKBENCH SHELL ====================
   return (
-    <div className="med-mesh-bg relative flex h-screen flex-col overflow-hidden">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#F7F7F5] text-[#161918]">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      {/* Subtle Ambient Role-Colored Light Washes behind frosted chrome */}
-      <div
-        className={`pointer-events-none fixed -right-32 -top-32 h-[30rem] w-[30rem] rounded-full bg-gradient-to-bl opacity-55 blur-3xl ${theme.ambientWash}`}
-      />
-      <div
-        className={`pointer-events-none fixed -bottom-32 left-20 h-[26rem] w-[26rem] rounded-full bg-gradient-to-tr opacity-45 blur-3xl ${theme.ambientWash}`}
-      />
-
-      {/* Frosted Top Navigation Chrome */}
-      <header className="glass-chrome relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-white/80 px-5 shadow-[0_1px_16px_rgba(15,23,42,0.04)]">
+      {/* Quiet 56px Top Bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-[rgba(22,25,24,0.08)] bg-[#FFFFFF] px-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setSidebarCollapsed((v) => !v)}
-            className="glass-pill inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200/70 transition hover:bg-white hover:text-slate-900"
-            title={sidebarCollapsed ? "展开导航栏" : "收起导航栏（沉浸宽屏）"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6A716E] transition-colors duration-150 hover:bg-[#F3F3F0] hover:text-[#161918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#161918]"
+            title={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
             aria-label={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
           >
-            {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
 
-          <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-white ${theme.logoBg}`}>
-            <HeartPulse className="h-5 w-5" />
+          <div className="flex items-center gap-2">
+            <BrandMark color={theme.accentHex} size={22} />
+            <span className="text-base font-semibold text-[#161918]">{profile.brandName}</span>
           </div>
-          <div className="text-lg font-bold tracking-tight text-slate-900">{profile.brandName}</div>
         </div>
 
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-4">
           <div
-            className="hidden items-center gap-2 rounded-full bg-emerald-50/85 px-3.5 py-1.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/80 backdrop-blur-sm md:inline-flex"
+            className="hidden items-center gap-2 font-mono text-xs text-[#525856] md:inline-flex"
             title={`当前引擎：${formatEngineLabel(llmMode)} · 临床指南库 ${healthInfo?.middleware.vector_docs ?? 50} 篇`}
           >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+            <span>
+              {user.role === "ADMIN" ? `服务正常 · ${formatEngineLabel(llmMode)}` : "服务就绪"}
             </span>
-            <span>{user.role === "ADMIN" ? `服务正常 · ${formatEngineLabel(llmMode)}` : "健康助手已就绪"}</span>
           </div>
 
-          <div className="glass-pill flex items-center gap-2.5 rounded-full py-1.5 pl-2.5 pr-3.5 text-sm text-slate-700 ring-1 ring-slate-200/60">
-            <div className={`flex h-7 w-7 items-center justify-center rounded-full ${theme.softTag}`}>
-              <User className="h-4 w-4" />
-            </div>
-            <span className="font-semibold text-slate-800">{user.display_name.split("（")[0]}</span>
-            {user.display_name.split("（")[0] !== profile.roleLabel && (
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${theme.rolePill}`}>
+          <span className="hidden h-4 w-px bg-[rgba(22,25,24,0.1)] md:inline-block" aria-hidden="true" />
+
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-medium text-[#161918]">{userShortName}</span>
+            {userShortName !== profile.roleLabel && (
+              <span className={`rounded px-2 py-0.5 text-xs font-medium ${theme.roleTag}`}>
                 {profile.roleLabel}
               </span>
             )}
@@ -813,29 +796,32 @@ export default function App() {
           <button
             type="button"
             onClick={handleLogout}
-            className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 ring-1 ring-slate-200/70 transition hover:bg-white hover:text-slate-900"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-[#525856] transition-colors duration-150 hover:bg-[#F3F3F0] hover:text-[#161918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#161918]"
           >
-            <LogOut className="h-4 w-4" />
-            退出
+            <LogOut className="h-4 w-4 text-[#6A716E]" strokeWidth={1.5} />
+            <span>退出</span>
           </button>
         </div>
       </header>
 
-      {/* Main Layout */}
-      <div className="relative z-10 flex flex-1 overflow-hidden">
-        {/* Collapsible Frosted Glass Sidebar */}
+      {/* Main Content Area */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Quiet 256px / 64px Recessed Sidebar (No layout width transition) */}
         <aside
-          className={`clinical-scroll glass-chrome flex shrink-0 flex-col overflow-y-auto border-r border-white/80 transition-[width] duration-300 ease-out ${
-            sidebarCollapsed ? "w-[80px]" : "w-72"
+          className={`clinical-scroll flex shrink-0 flex-col overflow-y-auto border-r border-[rgba(22,25,24,0.08)] bg-[#F3F3F0] ${
+            sidebarCollapsed ? "w-16" : "w-64"
           }`}
         >
-          <nav className={`space-y-4 ${sidebarCollapsed ? "p-3" : "p-4"}`}>
+          <nav className={sidebarCollapsed ? "p-2 pt-4" : "p-4"}>
             {profile.navGroups.map((group, gIdx) => (
-              <div key={group.title} className={gIdx > 0 ? "border-t border-slate-200/60 pt-4" : ""}>
+              <div
+                key={group.title}
+                className={gIdx > 0 ? "mt-6 border-t border-[rgba(22,25,24,0.08)] pt-6" : ""}
+              >
                 {!sidebarCollapsed && (
-                  <div className="px-3 pb-2 text-xs font-semibold text-slate-400">{group.title}</div>
+                  <div className="mb-2 px-3 text-xs font-medium text-[#6A716E]">{group.title}</div>
                 )}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = TAB_ICONS[item.id];
                     const active = activeTab === item.id;
@@ -845,15 +831,20 @@ export default function App() {
                         type="button"
                         title={sidebarCollapsed ? item.label : undefined}
                         onClick={() => setActiveTab(item.id)}
-                        className={`flex w-full items-center rounded-2xl text-[15px] font-medium transition ${
-                          sidebarCollapsed ? "justify-center px-0 py-3" : "gap-3 px-4 py-3"
+                        className={`flex h-9 w-full items-center rounded-lg text-sm transition-colors duration-150 ${theme.focusRing} ${
+                          sidebarCollapsed ? "justify-center px-0" : "gap-2 px-3"
                         } ${
                           active
                             ? theme.navActive
-                            : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                            : "border border-transparent text-[#525856] hover:bg-[#EFEEEB] hover:text-[#161918]"
                         }`}
                       >
-                        <Icon className={`h-5 w-5 shrink-0 ${active ? theme.navActiveIcon : "text-slate-400"}`} />
+                        <span className="flex w-5 shrink-0 items-center justify-center">
+                          <Icon
+                            className={`h-4 w-4 ${active ? theme.navActiveIcon : "text-[#6A716E]"}`}
+                            strokeWidth={1.5}
+                          />
+                        </span>
                         {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                       </button>
                     );
@@ -865,15 +856,14 @@ export default function App() {
 
           {/* Multi-Patient Switcher */}
           {showPatientSwitcher && (
-            <div className={`border-t border-slate-200/60 ${sidebarCollapsed ? "p-3" : "p-4"}`}>
+            <div className={`border-t border-[rgba(22,25,24,0.08)] ${sidebarCollapsed ? "p-2" : "p-4"}`}>
               {!sidebarCollapsed && (
-                <div className="mb-2.5 px-1 text-xs font-semibold text-slate-400">
-                  {user.role === "ADMIN"
-                    ? `选择沙箱测试档案（${patients.length} 位）`
-                    : `当前接诊患者（${patients.length} 位）`}
+                <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium text-[#6A716E]">
+                  <span>{user.role === "ADMIN" ? "沙箱测试档案" : "当前接诊患者"}</span>
+                  <span className="font-mono tabular-nums">{patients.length}</span>
                 </div>
               )}
-              <div className="space-y-2">
+              <div className="space-y-1">
                 {patients.map((p) => {
                   const isSel = selectedPatientId === p.id;
                   if (sidebarCollapsed) {
@@ -883,10 +873,10 @@ export default function App() {
                         type="button"
                         title={`${p.name} · ${p.conditions.join("、")}`}
                         onClick={() => setSelectedPatientId(p.id)}
-                        className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border text-sm font-bold transition ${
+                        className={`mx-auto flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-medium transition-colors duration-150 ${
                           isSel
-                            ? theme.loginCardSelected
-                            : "border-white/80 bg-white/60 text-slate-600 hover:bg-white"
+                            ? theme.selectedCard
+                            : "border-transparent bg-transparent text-[#525856] hover:bg-[#EFEEEB]"
                         }`}
                       >
                         {p.name.slice(0, 1)}
@@ -898,19 +888,19 @@ export default function App() {
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPatientId(p.id)}
-                      className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                      className={`w-full rounded-lg border p-3 text-left transition-colors duration-150 ${
                         isSel
-                          ? theme.loginCardSelected
-                          : "border-white/80 bg-white/55 ring-1 ring-slate-200/50 hover:bg-white/85"
+                          ? theme.selectedCard
+                          : "border-transparent bg-transparent hover:bg-[#EFEEEB]"
                       }`}
                     >
-                      <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#161918]">
                         <span>{p.name}</span>
-                        <span className="text-xs font-normal text-slate-500">
+                        <span className="font-mono text-xs font-normal text-[#6A716E] tabular-nums">
                           {p.gender} · {p.age}岁
                         </span>
                       </div>
-                      <p className={`mt-1 truncate text-xs ${theme.accentText}`}>{p.conditions.join("、")}</p>
+                      <p className="mt-1 truncate text-xs text-[#525856]">{p.conditions.join("、")}</p>
                     </button>
                   );
                 })}
@@ -918,105 +908,95 @@ export default function App() {
             </div>
           )}
 
-          {/* Admin Ops Sidebar: Glass System Health Probe Card */}
+          {/* Admin Ops Sidebar: Flat System Probe Card */}
           {showSystemProbeCard && !sidebarCollapsed && (
-            <div className="mt-auto border-t border-slate-200/60 p-4">
-              <div className="rounded-2xl border border-white/85 bg-gradient-to-br from-indigo-50/80 via-white/75 to-violet-50/60 p-4 shadow-xs ring-1 ring-indigo-200/60 backdrop-blur-md">
-                <div className="mb-3 flex items-center gap-2 text-sm font-bold text-indigo-950">
-                  <Server className="h-4 w-4 text-indigo-600" />
+            <div className="mt-auto border-t border-[rgba(22,25,24,0.08)] p-4">
+              <div className="surface-card rounded-xl p-4">
+                <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#161918]">
                   <span>平台运行探针</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
                 </div>
-                <div className="space-y-2.5 text-xs text-slate-600">
+                <dl className="space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-slate-500">
-                      <Cpu className="h-3.5 w-3.5" />
-                      推理模型
-                    </span>
-                    <span className="truncate font-semibold text-slate-800">{formatEngineLabel(llmMode)}</span>
+                    <dt className="text-[#6A716E]">推理模型</dt>
+                    <dd className="truncate font-mono text-[#161918]">{formatEngineLabel(llmMode)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-slate-500">
-                      <Database className="h-3.5 w-3.5" />
-                      临床指南库
-                    </span>
-                    <span className="font-semibold text-slate-800 tabular-nums">
+                    <dt className="text-[#6A716E]">指南索引</dt>
+                    <dd className="font-mono text-[#161918] tabular-nums">
                       {healthInfo?.middleware.vector_docs ?? 50} 篇
-                    </span>
+                    </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">在线工具插件</span>
-                    <span className="font-semibold text-emerald-700 tabular-nums">
-                      {enabledToolsCount} / {tools.length} 已启用
-                    </span>
+                    <dt className="text-[#6A716E]">在线工具</dt>
+                    <dd className="font-mono text-[#15803D] tabular-nums">
+                      {enabledToolsCount}/{tools.length}
+                    </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">存储后端</span>
-                    <span className="font-medium text-slate-700">
-                      {healthInfo?.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite WAL"}
-                    </span>
+                    <dt className="text-[#6A716E]">存储后端</dt>
+                    <dd className="font-mono text-[#525856]">
+                      {healthInfo?.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite"}
+                    </dd>
                   </div>
-                </div>
+                </dl>
               </div>
             </div>
           )}
 
-          {/* Compact Probe Dot When Sidebar Collapsed */}
+          {/* Compact Status Dot When Collapsed */}
           {sidebarCollapsed && (
-            <div className="mt-auto flex justify-center border-t border-slate-200/60 p-4">
+            <div className="mt-auto flex justify-center border-t border-[rgba(22,25,24,0.08)] p-3">
               <div
-                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 ring-1 ring-emerald-200/70"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFFFFF] border border-[rgba(22,25,24,0.08)]"
                 title={`服务正常 · ${formatEngineLabel(llmMode)}`}
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 rounded-full bg-[#15803D]" />
               </div>
             </div>
           )}
 
-          {/* Patient & Clinician Sidebar: EHR Summary + Medication Card */}
+          {/* Patient & Clinician Sidebar: Quiet EHR Summary & Active Medications */}
           {showPatientCard && activePatient && !sidebarCollapsed && (
-            <div className="mt-auto space-y-3 border-t border-slate-200/60 p-4">
-              <div className="rounded-2xl border border-white/85 bg-white/60 p-4 ring-1 ring-slate-200/50 backdrop-blur-sm">
-                <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800">
-                  <ShieldCheck className={`h-4 w-4 ${theme.accentText}`} />
-                  <span>{user.role === "PATIENT" ? "我的健康档案" : `${activePatient.name} · 档案摘要`}</span>
+            <div className="mt-auto space-y-3 border-t border-[rgba(22,25,24,0.08)] p-4">
+              <div className="surface-card rounded-xl p-4">
+                <div className="mb-2 text-xs font-medium text-[#161918]">
+                  {user.role === "PATIENT" ? "个人健康档案" : `${activePatient.name} · 档案摘要`}
                 </div>
-                <div className="space-y-1.5 text-xs leading-relaxed text-slate-600">
-                  <div>
-                    <span className="text-slate-400">过敏记录：</span>
-                    <span className="font-medium text-slate-700">
-                      {activePatient.allergies.join("、") || "无已知药物过敏"}
-                    </span>
+                <dl className="space-y-1.5 text-xs">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="shrink-0 text-[#6A716E]">过敏史</dt>
+                    <dd className="truncate text-right text-[#161918]">
+                      {activePatient.allergies.join("、") || "无已知过敏"}
+                    </dd>
                   </div>
-                  <div>
-                    <span className="text-slate-400">隐私保护：</span>
-                    <span className="text-slate-600 tabular-nums">{activePatient.masked_phone}（已脱敏）</span>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="shrink-0 text-[#6A716E]">脱敏手机</dt>
+                    <dd className="font-mono text-[#525856] tabular-nums">{activePatient.masked_phone}</dd>
                   </div>
-                </div>
+                </dl>
               </div>
 
-              <div className="rounded-2xl border border-white/85 bg-white/65 p-4 ring-1 ring-slate-200/50 backdrop-blur-sm">
-                <div className="mb-2.5 flex items-center justify-between text-sm font-semibold text-slate-800">
-                  <span className="flex items-center gap-2">
-                    <Pill className="h-4 w-4 text-rose-500" />
-                    {capabilities.showDrugClinicalDetails ? "在服药物与禁忌速查" : "当前在服药物"}
-                  </span>
-                  <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70">
-                    {activePatient.medications.length} 种
+              <div className="surface-card rounded-xl p-4">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-[#161918]">
+                  <span>{capabilities.showDrugClinicalDetails ? "在服药物与禁忌" : "当前在服药物"}</span>
+                  <span className="font-mono text-[#6A716E] tabular-nums">
+                    {activePatient.medications.length}
                   </span>
                 </div>
                 {activePatient.medications.length === 0 ? (
-                  <p className="text-xs text-slate-400">暂无长期处方用药</p>
+                  <p className="text-xs text-[#6A716E]">暂无长期处方用药</p>
                 ) : (
-                  <ul className="space-y-2.5">
+                  <ul className="divide-y divide-[rgba(22,25,24,0.06)]">
                     {activePatient.medications.map((m) => (
-                      <li key={m.id} className="rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 ring-1 ring-slate-100">
-                        <div className="text-sm font-semibold text-slate-800">{m.drug_name}</div>
-                        <div className="mt-0.5 text-xs text-slate-500">
+                      <li key={m.id} className="py-2 first:pt-0 last:pb-0">
+                        <div className="text-xs font-medium text-[#161918]">{m.drug_name}</div>
+                        <div className="mt-0.5 text-xs text-[#6A716E]">
                           {m.dosage} · {m.frequency}
                         </div>
                         {capabilities.showDrugClinicalDetails && m.contraindications.length > 0 && (
-                          <div className="mt-2 flex items-start gap-1.5 rounded-lg bg-rose-50/90 px-2.5 py-1.5 text-xs text-rose-800 ring-1 ring-rose-200/60">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                          <div className="mt-2 flex items-start gap-1.5 rounded bg-[#FEF2F2] px-2 py-1 text-xs text-[#DC2626] border border-[#DC2626]/15">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                             <span>禁忌：{m.contraindications.join("；")}</span>
                           </div>
                         )}
@@ -1059,10 +1039,10 @@ export default function App() {
             </div>
           ) : !activePatient ? (
             <div className="flex flex-1 items-center justify-center p-8">
-              <div className="card-soft w-full max-w-md space-y-3 rounded-3xl p-8">
-                <div className="skeleton-shimmer mx-auto h-10 w-10 rounded-2xl" />
-                <div className="skeleton-shimmer mx-auto h-4 w-40 rounded-lg" />
-                <div className="skeleton-shimmer mx-auto h-3.5 w-56 rounded-lg" />
+              <div className="surface-card w-full max-w-md space-y-3 rounded-xl p-6">
+                <div className="skeleton-block h-5 w-36 rounded-md" />
+                <div className="skeleton-block h-4 w-56 rounded-md" />
+                <div className="skeleton-block h-4 w-44 rounded-md" />
               </div>
             </div>
           ) : activeTab === "chat" ? (
@@ -1097,11 +1077,11 @@ export default function App() {
               {traceDrawerOpen && (
                 <>
                   <div
-                    className="absolute inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px] 2xl:hidden"
+                    className="absolute inset-0 z-20 bg-[#161918]/15 2xl:hidden"
                     onClick={() => setTraceDrawerOpen(false)}
                     aria-hidden="true"
                   />
-                  <div className="animate-drawer-in absolute inset-y-0 right-0 z-30 h-full w-full max-w-[450px] overflow-hidden border-l border-white/90 shadow-2xl shadow-slate-900/15 2xl:static 2xl:z-auto 2xl:shrink-0 2xl:shadow-none">
+                  <div className="animate-drawer-in surface-panel absolute inset-y-0 right-0 z-30 h-full w-full max-w-[448px] overflow-hidden border-y-0 border-r-0 2xl:static 2xl:z-auto 2xl:shrink-0 2xl:shadow-none">
                     <TraceInspector
                       trace={activeTrace}
                       liveStageLabel={liveStageLabel}

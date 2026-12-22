@@ -1,20 +1,6 @@
-/** System Operations, Security & Traceability Dashboard — Glassmorphism Telemetry & Skeleton Loading */
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  Activity,
-  BarChart3,
-  Clock,
-  Cpu,
-  Database,
-  Eye,
-  Gauge,
-  Lock,
-  PauseCircle,
-  RefreshCw,
-  Server,
-  ShieldCheck,
-  Terminal,
-} from "lucide-react";
+/** System Operations, Security & Traceability Dashboard — Graphite Ink Accent, Single-Accent Chart & Ranked List */
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Eye, RefreshCw, Terminal } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -42,9 +28,11 @@ interface Props {
   onInspectTrace: (traceId: string) => void;
 }
 
-const INTENT_COLORS = ["#4f46e5", "#0d9488", "#0284c7", "#d97706", "#e11d48", "#64748b"];
-
-export const ObservabilityDashboard: React.FC<Props> = ({ healthInfo, onRefreshHealth, onInspectTrace }) => {
+export const ObservabilityDashboard: React.FC<Props> = ({
+  healthInfo,
+  onRefreshHealth,
+  onInspectTrace,
+}) => {
   const [summary, setSummary] = useState<ObservabilitySummary | null>(null);
   const [promText, setPromText] = useState<string>("");
   const [showProm, setShowProm] = useState(false);
@@ -69,274 +57,280 @@ export const ObservabilityDashboard: React.FC<Props> = ({ healthInfo, onRefreshH
     loadData().catch(() => {});
   }, [loadData]);
 
+  const humanizedTools = useMemo(() => {
+    if (!summary) return [];
+    return summary.tool_metrics.map((t) => ({
+      ...t,
+      short_label: formatToolChartLabel(t.tool_name, t.display_name),
+    }));
+  }, [summary]);
+
+  const maxToolCalls = useMemo(
+    () => Math.max(0, ...humanizedTools.map((t) => t.call_count)),
+    [humanizedTools]
+  );
+
+  const humanizedIntents = useMemo(() => {
+    if (!summary) return [];
+    return [...summary.intent_distribution]
+      .sort((a, b) => b.value - a.value)
+      .map((item) => ({
+        ...item,
+        label: formatIntentLabel(item.name),
+      }));
+  }, [summary]);
+
+  const maxIntentVal = useMemo(
+    () => Math.max(1, ...humanizedIntents.map((i) => i.value)),
+    [humanizedIntents]
+  );
+
   if (!summary) {
     return <SkeletonDashboard />;
   }
 
   const { kpis, checkpointer } = summary;
-  const humanizedTools = summary.tool_metrics.map((t) => ({
-    ...t,
-    short_label: formatToolChartLabel(t.tool_name, t.display_name),
-  }));
-  const humanizedIntents = summary.intent_distribution.map((item) => ({
-    ...item,
-    label: formatIntentLabel(item.name),
-  }));
 
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-transparent p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="clinical-scroll h-full overflow-y-auto bg-[#F7F7F5] p-6 lg:p-8">
+      <div className="mx-auto max-w-[1440px] space-y-6">
+        {/* Quiet Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2.5 text-xl font-bold text-slate-900">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-md shadow-indigo-600/20">
-                <Gauge className="h-5 w-5" />
-              </div>
-              平台运行与安全监控
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              实时监控模型服务、隐私脱敏拦截、人工复核断点、工具调用频次与全链路审计轨迹
+            <h2 className="text-2xl font-semibold text-[#161918]">平台运行与安全监控</h2>
+            <p className="mt-1 text-sm text-[#525856]">
+              监控本地模型服务、隐私脱敏拦截、人工复核断点、工具调用频次与审计轨迹
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowProm((v) => !v)}
-              className="glass-pill inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs ring-1 ring-slate-200/70 transition hover:bg-white"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-sm font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
             >
-              <Terminal className="h-4 w-4 text-indigo-600" />
-              {showProm ? "收起原始指标" : "Prometheus 原始指标"}
+              <Terminal className="h-4 w-4 text-[#6A716E]" strokeWidth={1.5} />
+              <span>{showProm ? "收起原始指标" : "Prometheus 指标"}</span>
             </button>
             <button
               type="button"
               onClick={() => loadData()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-violet-700 disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#18181B] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#27272A] active:scale-[0.98] disabled:opacity-60"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              刷新数据
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} />
+              <span>刷新数据</span>
             </button>
           </div>
         </div>
 
-        {/* Glowing Infrastructure Health Telemetry Strip */}
+        {/* Quiet Flat Infrastructure Telemetry Strip */}
         {healthInfo && (
-          <div className="card-soft flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-sm">
-            <div className="flex flex-wrap items-center gap-5">
-              <span className="inline-flex items-center gap-2 font-semibold text-slate-800">
-                <Cpu className="h-4 w-4 text-indigo-600" />
-                推理模型：{formatEngineLabel(healthInfo.llm_mode)}
-              </span>
-              <span className="inline-flex items-center gap-2 text-slate-600">
-                <Database className="h-4 w-4 text-teal-600" />
-                向量库：{healthInfo.middleware.embedding_model || "本地索引"}（{healthInfo.middleware.vector_docs} 篇指南）
-              </span>
-              <span className="inline-flex items-center gap-2 text-slate-600">
-                <Server className="h-4 w-4 text-slate-500" />
-                存储：{healthInfo.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite WAL"} · 缓存：
-                {healthInfo.middleware.cache === "redis" ? "Redis" : "内存 TTL"}
-              </span>
+          <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-xl px-5 py-3 text-xs">
+            <div className="flex flex-wrap items-center gap-6">
+              <div>
+                <span className="text-[#6A716E]">推理模型：</span>
+                <span className="font-mono font-medium text-[#161918]">
+                  {formatEngineLabel(healthInfo.llm_mode)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#6A716E]">向量索引：</span>
+                <span className="font-mono text-[#161918] tabular-nums">
+                  {healthInfo.middleware.embedding_model || "本地索引"} ({healthInfo.middleware.vector_docs} 篇)
+                </span>
+              </div>
+              <div>
+                <span className="text-[#6A716E]">存储 / 缓存：</span>
+                <span className="font-mono text-[#161918]">
+                  {healthInfo.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite"} /{" "}
+                  {healthInfo.middleware.cache === "redis" ? "Redis" : "内存 TTL"}
+                </span>
+              </div>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50/90 px-3.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80 tabular-nums">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              运行正常 · {summary.uptime_seconds}s
-            </span>
+            <div className="inline-flex items-center gap-2 font-mono text-[#15803D] tabular-nums">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+              <span>运行正常 · {summary.uptime_seconds}s</span>
+            </div>
           </div>
         )}
 
-        {/* KPI Cards with Glass Hover & Icon Medallions */}
+        {/* 4 Pure-Number KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>累计健康咨询次数</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/12 text-teal-600">
-                <Clock className="h-5 w-5" />
-              </div>
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">累计健康咨询次数</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
+              {kpis.total_traces}
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">次</span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{kpis.total_traces}</span>
-              <span className="text-sm text-slate-500">次分析</span>
-            </div>
-            <p className="mt-2 text-xs text-slate-500 tabular-nums">
-              平均耗时 {formatDuration(kpis.avg_turn_latency_ms) || "0 ms"} · P95{" "}
+            <p className="mt-3 font-mono text-xs text-[#525856] tabular-nums">
+              均值 {formatDuration(kpis.avg_turn_latency_ms) || "0 ms"} · P95{" "}
               {formatDuration(kpis.p95_turn_latency_ms) || "0 ms"}
             </p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>隐私信息自动脱敏</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600">
-                <Lock className="h-5 w-5" />
-              </div>
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">隐私信息自动脱敏</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
+              {kpis.total_pii_masked}
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">处</span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-rose-700 tabular-nums">{kpis.total_pii_masked}</span>
-              <span className="text-sm text-slate-500">处已保护</span>
-            </div>
-            <p className="mt-2 truncate text-xs text-slate-500">
-              类型：
+            <p className="mt-3 truncate text-xs text-[#525856]">
               {summary.pii_entity_breakdown.length > 0
                 ? summary.pii_entity_breakdown
                     .slice(0, 3)
                     .map((e) => formatPiiEntityName(e.entity))
                     .join("、")
-                : "暂无敏感词命中"}
+                : "暂无敏感实体命中"}
             </p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>人工二次确认（HITL）</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
-                <PauseCircle className="h-5 w-5" />
-              </div>
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">人工二次确认（HITL）</div>
+            <div
+              className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
+                checkpointer.interrupted_threads > 0 ? "text-[#B45309]" : "text-[#161918]"
+              }`}
+            >
+              {kpis.hitl_interrupts} / {kpis.hitl_resumes}
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">挂起/恢复</span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-amber-700 tabular-nums">
-                {kpis.hitl_interrupts} / {kpis.hitl_resumes}
-              </span>
-              <span className="text-sm text-slate-500">挂起 / 恢复</span>
-            </div>
-            <p className="mt-2 text-xs text-slate-500 tabular-nums">
-              已保存会话 {checkpointer.persisted_threads} 个 · 待确认 {checkpointer.interrupted_threads} 个
+            <p className="mt-3 font-mono text-xs text-[#525856] tabular-nums">
+              会话 {checkpointer.persisted_threads} 个 · 待确认 {checkpointer.interrupted_threads} 个
             </p>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-5">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500">
-              <span>安全护栏与服务状态</span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-medium text-[#6A716E]">服务请求与安全护栏</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#161918] tabular-nums">
+              {kpis.http_requests_since_boot}
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#6A716E]">次请求</span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
-                {kpis.http_requests_since_boot}
-              </span>
-              <span className="text-sm text-slate-500">次请求</span>
-            </div>
-            <p className="mt-2 text-xs text-slate-500 tabular-nums">
-              护栏改写 {kpis.total_guardrail_rewrites} 次 · 限流拦截 {kpis.rate_limit_blocked} 次
+            <p className="mt-3 font-mono text-xs text-[#525856] tabular-nums">
+              护栏改写 {kpis.total_guardrail_rewrites} · 限流拦截 {kpis.rate_limit_blocked}
             </p>
           </div>
         </div>
 
         {/* Collapsible Prometheus Metrics */}
         {showProm && (
-          <div className="animate-fade-slide-up rounded-3xl border border-slate-700/80 bg-slate-950/92 p-5 text-emerald-300 shadow-xl backdrop-blur-xl">
-            <div className="mb-3 flex items-center justify-between text-sm text-slate-300">
-              <span className="font-mono font-semibold">GET /metrics (Prometheus 文本格式)</span>
-              <span className="rounded-full bg-emerald-900/60 px-3 py-0.5 text-xs text-emerald-300 ring-1 ring-emerald-500/30">
-                实时采集就绪
-              </span>
+          <div className="animate-fade-rise rounded-xl border border-[#27272A] bg-[#18181B] p-5 text-[#E4E4E7]">
+            <div className="mb-3 flex items-center justify-between text-xs">
+              <span className="font-mono font-medium text-[#FFFFFF]">GET /metrics (Prometheus)</span>
+              <span className="font-mono text-[#4ADE80]">实时采集就绪</span>
             </div>
-            <pre className="clinical-scroll max-h-64 overflow-auto font-mono text-xs leading-relaxed">
+            <pre className="clinical-scroll max-h-64 overflow-auto font-mono text-xs leading-5 text-[#D4D4D8]">
               {promText || "# 暂无指标输出"}
             </pre>
           </div>
         )}
 
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <div className="card-soft glass-card-hover rounded-3xl p-6 xl:col-span-7">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <BarChart3 className="h-5 w-5 text-indigo-600" />
-                各健康分析工具调用次数
-              </h3>
+        {/* Asymmetric 8:4 Data Row: Primary Tool Chart + Narrow Ranked Intent List */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="surface-card rounded-xl p-6 xl:col-span-8">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-semibold text-[#161918]">临床工具调用分布</h3>
+                <p className="mt-0.5 text-xs text-[#6A716E]">深色柱体标记累计调用最高的核心工具</p>
+              </div>
+              <span className="font-mono text-xs text-[#6A716E] tabular-nums">
+                {humanizedTools.length} 项工具
+              </span>
             </div>
-            <div className="h-64 w-full">
+
+            <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={humanizedTools} margin={{ top: 8, right: 16, left: 0, bottom: 16 }}>
-                  <defs>
-                    <linearGradient id="gradToolBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#4f46e5" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#0d9488" stopOpacity={0.75} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" vertical={false} />
+                <BarChart data={humanizedTools} margin={{ top: 8, right: 12, left: -12, bottom: 12 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(22,25,24,0.08)" vertical={false} />
                   <XAxis
                     dataKey="short_label"
-                    tick={{ fontSize: 12, fill: "#475569" }}
+                    tick={{ fontSize: 12, fill: "#525856" }}
                     interval={0}
                     axisLine={false}
                     tickLine={false}
                   />
-                  <YAxis tick={{ fontSize: 12, fill: "#475569" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: "#6A716E", fontFamily: "IBM Plex Mono, monospace" }}
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <Tooltip
+                    cursor={{ fill: "rgba(22,25,24,0.04)" }}
                     contentStyle={{
-                      fontSize: 13,
-                      borderRadius: 14,
-                      background: "rgba(255,255,255,0.92)",
-                      backdropFilter: "blur(12px)",
-                      border: "1px solid rgba(255,255,255,0.95)",
-                      boxShadow: "0 12px 28px -6px rgba(15,23,42,0.12)",
+                      fontSize: 12,
+                      fontFamily: "IBM Plex Mono, monospace",
+                      borderRadius: 8,
+                      background: "#FFFFFF",
+                      border: "1px solid rgba(22,25,24,0.12)",
+                      boxShadow: "0 8px 24px rgba(22,25,24,0.08)",
                     }}
                     formatter={(value: number, name: string) => [
                       name === "call_count" ? `${value} 次` : `${value} ms`,
                       name === "call_count" ? "累计调用" : "平均耗时",
                     ]}
                   />
-                  <Bar dataKey="call_count" fill="url(#gradToolBar)" radius={[8, 8, 0, 0]} name="call_count" />
+                  <Bar isAnimationActive={false} dataKey="call_count" radius={[4, 4, 0, 0]} maxBarSize={44} name="call_count">
+                    {humanizedTools.map((entry) => (
+                      <Cell
+                        key={entry.tool_name}
+                        fill={
+                          maxToolCalls > 0 && entry.call_count === maxToolCalls
+                            ? "#18181B"
+                            : "#C9CBC8"
+                        }
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="card-soft glass-card-hover rounded-3xl p-6 xl:col-span-5">
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Activity className="h-5 w-5 text-indigo-600" />
-              咨询意图与隐私脱敏分布
-            </h3>
-            {humanizedIntents.length > 0 ? (
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={humanizedIntents}
-                    layout="vertical"
-                    margin={{ top: 0, right: 18, left: 6, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="label" width={104} tick={{ fontSize: 12, fill: "#334155" }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        fontSize: 13,
-                        borderRadius: 14,
-                        background: "rgba(255,255,255,0.92)",
-                        border: "1px solid rgba(255,255,255,0.95)",
-                        boxShadow: "0 12px 28px -6px rgba(15,23,42,0.12)",
-                      }}
-                    />
-                    <Bar dataKey="value" radius={[0, 8, 8, 0]} name="次数">
-                      {humanizedIntents.map((entry, idx) => (
-                        <Cell key={entry.name} fill={INTENT_COLORS[idx % INTENT_COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <p className="py-8 text-center text-sm text-slate-400">暂无咨询记录</p>
-            )}
+          {/* Narrow Ranked List with Thin Neutral Bars (Replaces second rainbow chart) */}
+          <div className="surface-card flex flex-col justify-between rounded-xl p-6 xl:col-span-4">
+            <div>
+              <h3 className="text-base font-semibold text-[#161918]">咨询意图排行</h3>
+              <p className="mt-0.5 text-xs text-[#6A716E]">按路由命中频次排序</p>
 
-            <div className="mt-4 border-t border-slate-200/60 pt-4">
-              <p className="mb-2 text-xs font-semibold text-slate-500">已保护的隐私实体统计：</p>
+              {humanizedIntents.length > 0 ? (
+                <div className="mt-5 space-y-3">
+                  {humanizedIntents.map((item, idx) => {
+                    const pct = Math.max(6, Math.round((item.value / maxIntentVal) * 100));
+                    return (
+                      <div key={item.name} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="truncate font-medium text-[#161918]">{item.label}</span>
+                          <span className="font-mono text-[#525856] tabular-nums">{item.value} 次</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFEEEB]">
+                          <div
+                            className={`h-full rounded-full ${
+                              idx === 0 ? "bg-[#18181B]" : "bg-[#A8ABA9]"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="py-10 text-center text-xs text-[#6A716E]">暂无咨询记录</p>
+              )}
+            </div>
+
+            <div className="mt-6 border-t border-[rgba(22,25,24,0.08)] pt-4">
+              <div className="mb-2 text-xs font-medium text-[#6A716E]">已脱敏隐私实体</div>
               <div className="flex flex-wrap gap-2">
                 {summary.pii_entity_breakdown.length === 0 ? (
-                  <span className="text-xs text-slate-400">暂未检出个人敏感身份信息</span>
+                  <span className="text-xs text-[#6A716E]">暂未检出个人敏感身份信息</span>
                 ) : (
                   summary.pii_entity_breakdown.map((p) => (
                     <span
                       key={p.entity}
-                      className="rounded-full bg-rose-50/90 px-3 py-1 text-xs font-semibold text-rose-800 ring-1 ring-rose-200/80"
+                      className="rounded border border-[rgba(22,25,24,0.1)] bg-[#F7F7F5] px-2 py-0.5 font-mono text-xs text-[#161918] tabular-nums"
                     >
-                      {formatPiiEntityName(p.entity)}：{p.count} 次
+                      {formatPiiEntityName(p.entity)} {p.count}
                     </span>
                   ))
                 )}
@@ -345,60 +339,70 @@ export const ObservabilityDashboard: React.FC<Props> = ({ healthInfo, onRefreshH
           </div>
         </div>
 
-        {/* Recent Traces Table */}
-        <div className="card-soft rounded-3xl p-6">
+        {/* Recent Traces Audit Table */}
+        <div className="surface-card rounded-xl p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900">近期咨询执行记录</h3>
-            <span className="text-xs text-slate-400 tabular-nums">最近 {summary.recent_traces.length} 条记录</span>
+            <h3 className="text-base font-semibold text-[#161918]">近期咨询执行审计</h3>
+            <span className="font-mono text-xs text-[#6A716E] tabular-nums">
+              最近 {summary.recent_traces.length} 条
+            </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200/70 text-xs text-slate-500">
-                  <th className="py-3 pr-4 font-semibold">咨询类型</th>
-                  <th className="py-3 pr-4 font-semibold">分析引擎</th>
-                  <th className="py-3 pr-4 font-semibold">调用工具</th>
-                  <th className="py-3 pr-4 font-semibold">隐私保护</th>
-                  <th className="py-3 pr-4 font-semibold">响应耗时</th>
-                  <th className="py-3 text-right font-semibold">操作</th>
+
+          <div className="overflow-x-auto rounded-lg border border-[rgba(22,25,24,0.08)]">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-[rgba(22,25,24,0.08)] bg-[#F7F7F5] text-xs text-[#525856]">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">咨询类型</th>
+                  <th className="px-4 py-2.5 font-medium">分析引擎</th>
+                  <th className="px-4 py-2.5 font-medium">调用工具</th>
+                  <th className="px-4 py-2.5 font-medium">隐私保护</th>
+                  <th className="px-4 py-2.5 font-medium">响应耗时</th>
+                  <th className="px-4 py-2.5 text-right font-medium">操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100/80">
+              <tbody className="divide-y divide-[rgba(22,25,24,0.06)] bg-[#FFFFFF]">
                 {summary.recent_traces.map((rt) => (
-                  <tr key={rt.trace_id} className="transition hover:bg-white/60">
-                    <td className="py-3.5 pr-4">
-                      <span className="rounded-full bg-indigo-50/90 px-3 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200/70">
-                        {formatIntentLabel(rt.intent_type)}
-                      </span>
+                  <tr
+                    key={rt.trace_id}
+                    className="transition-colors duration-150 hover:bg-[#F7F7F5]"
+                  >
+                    <td className="px-4 py-3 font-medium text-[#161918]">
+                      {formatIntentLabel(rt.intent_type)}
                     </td>
-                    <td className="py-3.5 pr-4 text-slate-700">
-                      <span>{formatEngineLabel(rt.engine_mode)}</span>
+                    <td className="px-4 py-3 text-xs text-[#525856]">
+                      <span className="font-mono">{formatEngineLabel(rt.engine_mode)}</span>
                       {rt.hitl_interrupted && (
-                        <span className="ml-2 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                        <span className="ml-2 rounded border border-[#B45309]/25 bg-[#FFFBEB] px-1.5 py-0.5 text-xs text-[#B45309]">
                           待确认
                         </span>
                       )}
                       {rt.hitl_resumed_from && (
-                        <span className="ml-2 rounded-full bg-emerald-100/90 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
-                          已确认恢复
+                        <span className="ml-2 rounded border border-[#15803D]/25 bg-[#F0FDF4] px-1.5 py-0.5 text-xs text-[#15803D]">
+                          已恢复
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 pr-4 text-slate-600 tabular-nums">{rt.tool_count} 项</td>
-                    <td className="py-3.5 pr-4 font-medium text-rose-700 tabular-nums">
-                      {rt.pii_masked > 0 ? `脱敏 ${rt.pii_masked} 处` : "无敏感词"}
+                    <td className="px-4 py-3 font-mono text-xs text-[#525856] tabular-nums">
+                      {rt.tool_count} 项
                     </td>
-                    <td className="py-3.5 pr-4 font-medium text-slate-800 tabular-nums">
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums">
+                      {rt.pii_masked > 0 ? (
+                        <span className="text-[#DC2626]">脱敏 {rt.pii_masked} 处</span>
+                      ) : (
+                        <span className="text-[#6A716E]">无敏感词</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#161918] tabular-nums">
                       {formatDuration(rt.total_latency_ms) || `${rt.total_latency_ms} ms`}
                     </td>
-                    <td className="py-3.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => onInspectTrace(rt.trace_id)}
-                        className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/70 transition hover:bg-indigo-50 hover:text-indigo-800"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]"
                       >
-                        <Eye className="h-3.5 w-3.5" />
-                        回放溯源
+                        <Eye className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+                        <span>回放溯源</span>
                       </button>
                     </td>
                   </tr>

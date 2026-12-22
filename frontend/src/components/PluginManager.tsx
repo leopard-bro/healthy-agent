@@ -1,7 +1,8 @@
-/** Admin Microkernel Tools, External MCP & Remote HTTP Services Console — Glassmorphism UI */
-import React, { useState } from "react";
-import { Code2, Globe, Link2, PlugZap, Power, Terminal, Wrench } from "lucide-react";
+/** Admin Microkernel Tools, External MCP & Remote HTTP Services Console — Quiet Graphite Governance UI */
+import React, { useMemo, useState } from "react";
+import { Code2, Globe, Link2, Terminal } from "lucide-react";
 import type { ToastItem, ToolMetadata, UserInfo } from "../services/types";
+import { formatDuration } from "../utils/humanize";
 
 interface Props {
   user: UserInfo;
@@ -18,10 +19,10 @@ interface Props {
   onNotify?: (toast: Omit<ToastItem, "id">) => void;
 }
 
-const PROTOCOL_BADGE: Record<string, { label: string; cls: string }> = {
-  builtin: { label: "内置能力", cls: "bg-slate-100/90 text-slate-700 ring-1 ring-slate-200/70" },
-  mcp_jsonrpc: { label: "外部 MCP 服务", cls: "bg-purple-50/90 text-purple-800 ring-1 ring-purple-200/80" },
-  http_webhook: { label: "远程 HTTP 服务", cls: "bg-sky-50/90 text-sky-800 ring-1 ring-sky-200/80" },
+const PROTOCOL_LABEL: Record<string, string> = {
+  builtin: "内置能力",
+  mcp_jsonrpc: "MCP 协议",
+  http_webhook: "远程 HTTP",
 };
 
 export const PluginManager: React.FC<Props> = ({
@@ -49,6 +50,14 @@ export const PluginManager: React.FC<Props> = ({
 
   const isAdmin = user.role === "ADMIN";
 
+  const { builtinTools, externalTools } = useMemo(
+    () => ({
+      builtinTools: tools.filter((t) => t.protocol === "builtin"),
+      externalTools: tools.filter((t) => t.protocol !== "builtin"),
+    }),
+    [tools]
+  );
+
   const handleToggle = async (t: ToolMetadata) => {
     if (!isAdmin) return;
     setBusyTool(t.tool_name);
@@ -57,7 +66,7 @@ export const PluginManager: React.FC<Props> = ({
       await onToggleTool(t.tool_name, nextState);
       onNotify?.({
         title: `${t.display_name} 已${nextState ? "启用" : "停用"}`,
-        description: nextState ? "智能体规划器已可实时调度该能力" : "已从规划器可用工具列表中移除",
+        description: nextState ? "规划器现可调度该工具" : "已从可用工具列表移除",
         tone: nextState ? "success" : "info",
       });
     } catch (err) {
@@ -78,7 +87,11 @@ export const PluginManager: React.FC<Props> = ({
     setMcpNotice(null);
     try {
       const trimmed = mcpUrl.trim();
-      const transport = trimmed.startsWith("stdio://") ? "stdio" : trimmed === "/api/mcp/demo" ? "inprocess_demo" : "http";
+      const transport = trimmed.startsWith("stdio://")
+        ? "stdio"
+        : trimmed === "/api/mcp/demo"
+        ? "inprocess_demo"
+        : "http";
       const msg = await onRegisterMcp(trimmed, transport === "inprocess_demo", transport);
       setMcpNotice(msg);
       onNotify?.({ title: "外部 MCP 服务已接入", description: msg, tone: "success" });
@@ -99,9 +112,9 @@ export const PluginManager: React.FC<Props> = ({
     try {
       const msg = await onRegisterMcp("stdio://clinical_mcp_server.py", false, "stdio");
       setMcpNotice(msg);
-      onNotify?.({ title: "本地独立临床 MCP 已连接", description: msg, tone: "success" });
+      onNotify?.({ title: "本地临床 MCP 已连接", description: msg, tone: "success" });
     } catch (err) {
-      const errText = err instanceof Error ? `连接独立临床服务失败：${err.message}` : "连接失败";
+      const errText = err instanceof Error ? `连接失败：${err.message}` : "连接失败";
       setMcpNotice(errText);
       onNotify?.({ title: "连接失败", description: errText, tone: "error" });
     } finally {
@@ -123,7 +136,7 @@ export const PluginManager: React.FC<Props> = ({
         endpoint_url: remoteUrl.trim(),
       });
       setRemoteNotice(msg);
-      onNotify?.({ title: "远程 HTTP 工具已热注册", description: msg, tone: "success" });
+      onNotify?.({ title: "远程 HTTP 工具已注册", description: msg, tone: "success" });
       setRemoteName("");
       setRemoteDisplay("");
       setRemoteUrl("");
@@ -137,223 +150,242 @@ export const PluginManager: React.FC<Props> = ({
     }
   };
 
+  const renderToolCard = (t: ToolMetadata) => {
+    const protoLabel = PROTOCOL_LABEL[t.protocol] || "扩展服务";
+    return (
+      <div
+        key={t.tool_name}
+        className={`surface-card rounded-xl p-5 transition-opacity duration-150 ${
+          t.enabled ? "" : "opacity-65"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h4 className="text-sm font-semibold text-[#161918]">{t.display_name}</h4>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#6A716E]">
+              <span className="rounded border border-[rgba(22,25,24,0.08)] bg-[#F3F3F0] px-2 py-0.5 text-[#525856]">
+                {t.skill_group}
+              </span>
+              <span className="font-mono text-[#6A716E]">{protoLabel}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={!isAdmin || busyTool === t.tool_name}
+            onClick={() => handleToggle(t)}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed ${
+              t.enabled
+                ? "border-[#15803D]/25 bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]"
+                : "border-[rgba(22,25,24,0.12)] bg-[#F7F7F5] text-[#525856] hover:bg-[#EFEEEB]"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${t.enabled ? "bg-[#15803D]" : "bg-[#9CA3AF]"}`}
+            />
+            <span>{busyTool === t.tool_name ? "切换中" : t.enabled ? "已启用" : "已停用"}</span>
+          </button>
+        </div>
+
+        <p className="mt-3 text-sm leading-6 text-[#525856]">{t.description}</p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(22,25,24,0.08)] pt-3 text-xs text-[#6A716E]">
+          <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums">
+            <span>调用 {t.call_count} 次</span>
+            <span>
+              均值 {t.avg_latency_ms > 0 ? formatDuration(t.avg_latency_ms) : "0 ms"}
+            </span>
+            <span>超时 {t.timeout_sec} s</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOpenSchema(openSchema === t.tool_name ? null : t.tool_name)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#161918] transition-colors duration-150 hover:text-[#525856]"
+          >
+            <Code2 className="h-3.5 w-3.5 text-[#6A716E]" strokeWidth={1.5} />
+            <span>{openSchema === t.tool_name ? "收起接口定义" : "接口定义"}</span>
+          </button>
+        </div>
+
+        {openSchema === t.tool_name && (
+          <div className="animate-fade-rise mt-3 space-y-2 rounded-lg border border-[#27272A] bg-[#18181B] p-4 text-xs text-[#E4E4E7]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] pb-2 font-mono text-[#A1A1AA]">
+              <span>ID: {t.tool_name}</span>
+              {t.source_endpoint && <span className="truncate">Endpoint: {t.source_endpoint}</span>}
+            </div>
+            <pre className="clinical-scroll overflow-x-auto font-mono text-xs leading-5 text-[#D4D4D8]">
+              {JSON.stringify(t.input_schema, null, 2)}
+            </pre>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-transparent p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="clinical-scroll h-full overflow-y-auto bg-[#F7F7F5] p-6 lg:p-8">
+      <div className="mx-auto max-w-[1440px] space-y-6">
+        {/* Quiet Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2.5 text-xl font-bold text-slate-900">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-md shadow-indigo-600/20">
-                <Wrench className="h-5 w-5" />
-              </div>
-              工具与外部 MCP 服务治理
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              在线热启停内置分析能力、自动发现外部 MCP 专科服务，或动态注册自定义远程 HTTP 工具
+            <h2 className="text-2xl font-semibold text-[#161918]">工具与 MCP 服务治理</h2>
+            <p className="mt-1 text-sm text-[#525856]">
+              热启停内置临床能力、自动发现外部 MCP 专科服务，或注册自定义远程 HTTP 接口
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowRemoteForm((v) => !v)}
-            className="glass-pill inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-indigo-800 shadow-xs ring-1 ring-indigo-200/80 transition hover:bg-white"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-sm font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0]"
           >
-            <Link2 className="h-4 w-4" />
-            {showRemoteForm ? "收起 HTTP 工具注册" : "注册远程 HTTP 工具"}
+            <Link2 className="h-4 w-4 text-[#6A716E]" strokeWidth={1.5} />
+            <span>{showRemoteForm ? "收起 HTTP 注册" : "注册远程 HTTP 工具"}</span>
           </button>
         </div>
 
-        {/* MCP Discovery Card */}
-        <form onSubmit={handleMcpDiscover} className="card-soft rounded-3xl p-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <PlugZap className="h-5 w-5 text-indigo-600" />
-              <span>接入外部 MCP 专科服务</span>
-            </div>
-            <span className="rounded-full bg-indigo-50/90 px-3 py-1 text-xs font-medium text-indigo-800 ring-1 ring-indigo-200/70">
-              支持标准 MCP 协议自动发现
-            </span>
+        {/* MCP Discovery Panel */}
+        <form onSubmit={handleMcpDiscover} className="surface-card rounded-xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#161918]">接入外部 MCP 专科服务</h3>
+            <span className="font-mono text-xs text-[#6A716E]">JSON-RPC 2.0 / Stdio &amp; HTTP</span>
           </div>
-          <p className="mb-4 text-sm text-slate-500">
-            输入本地 Stdio 或远程 HTTP MCP 服务地址，系统将自动完成握手并热注册可用临床专科能力。
+          <p className="mt-1 text-xs text-[#525856]">
+            输入本地 Stdio 或远程 HTTP MCP 服务地址，自动完成能力握手与热注册。
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <input
               value={mcpUrl}
               onChange={(e) => setMcpUrl(e.target.value)}
               disabled={!isAdmin}
-              placeholder="例如 stdio://clinical_mcp_server.py 或 http://localhost:8010/mcp"
-              className="min-w-[260px] flex-1 rounded-2xl border border-slate-200/90 bg-white/75 px-4 py-2.5 font-mono text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 disabled:opacity-60"
+              placeholder="stdio://clinical_mcp_server.py 或 http://localhost:8010/mcp"
+              className="h-9 min-w-[260px] flex-1 rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 font-mono text-xs text-[#161918] outline-none transition-colors duration-150 placeholder:text-[#6A716E] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12 disabled:opacity-60"
             />
             <button
               type="button"
               disabled={!isAdmin || mcpBusy}
               onClick={handleQuickStdioConnect}
-              className="inline-flex items-center gap-2 rounded-2xl border border-indigo-200/90 bg-indigo-50/85 px-4 py-2.5 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(22,25,24,0.12)] bg-[#FFFFFF] px-3 text-xs font-medium text-[#161918] transition-colors duration-150 hover:bg-[#F3F3F0] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Terminal className="h-4 w-4" />
-              一键接入本地独立服务
+              <Terminal className="h-4 w-4 text-[#6A716E]" strokeWidth={1.5} />
+              <span>连接本地临床服务</span>
             </button>
             <button
               type="submit"
               disabled={!isAdmin || mcpBusy}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#18181B] px-4 text-xs font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#27272A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Globe className="h-4 w-4" />
-              {mcpBusy ? "正在连接..." : "发现并注册工具"}
+              <Globe className="h-4 w-4" strokeWidth={1.5} />
+              <span>{mcpBusy ? "正在连接" : "发现并注册"}</span>
             </button>
           </div>
+
           {mcpNotice && (
-            <div className="mt-3 rounded-xl bg-indigo-50/90 px-4 py-2.5 text-sm font-medium text-indigo-900 ring-1 ring-indigo-200/70">
+            <div className="mt-3 rounded-lg border border-[rgba(22,25,24,0.08)] bg-[#F7F7F5] px-3 py-2 text-xs text-[#161918]">
               {mcpNotice}
             </div>
           )}
         </form>
 
-        {/* Collapsible Remote HTTP / Webhook Tool Registration */}
+        {/* Collapsible Remote HTTP Registration Form */}
         {showRemoteForm && (
-          <form onSubmit={handleRemoteSubmit} className="card-soft animate-fade-slide-up rounded-3xl p-6">
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Link2 className="h-5 w-5 text-sky-600" />
-              动态注册远程 HTTP / Webhook 健康工具
-            </h3>
+          <form onSubmit={handleRemoteSubmit} className="surface-card animate-fade-rise rounded-xl p-5">
+            <h3 className="mb-4 text-sm font-semibold text-[#161918]">动态注册远程 HTTP 健康工具</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <label className="text-sm font-medium text-slate-700">
+              <label className="text-xs font-medium text-[#525856]">
                 工具英文标识
                 <input
                   value={remoteName}
                   onChange={(e) => setRemoteName(e.target.value)}
                   required
-                  placeholder="例如 sleep_apnea_screener"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15"
+                  placeholder="sleep_apnea_screener"
+                  className="mt-1 h-9 w-full rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 font-mono text-xs text-[#161918] outline-none focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12"
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="text-xs font-medium text-[#525856]">
                 中文显示名称
                 <input
                   value={remoteDisplay}
                   onChange={(e) => setRemoteDisplay(e.target.value)}
                   required
-                  placeholder="例如 睡眠呼吸暂停筛查"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15"
+                  placeholder="睡眠呼吸暂停筛查"
+                  className="mt-1 h-9 w-full rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 text-xs text-[#161918] outline-none focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12"
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="text-xs font-medium text-[#525856]">
                 能力分类
                 <input
                   value={remoteGroup}
                   onChange={(e) => setRemoteGroup(e.target.value)}
                   required
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15"
+                  className="mt-1 h-9 w-full rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 text-xs text-[#161918] outline-none focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12"
                 />
               </label>
             </div>
+
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700">
+              <label className="text-xs font-medium text-[#525856]">
                 远程 HTTP 接口地址
                 <input
                   value={remoteUrl}
                   onChange={(e) => setRemoteUrl(e.target.value)}
                   required
                   placeholder="https://api.example.com/tools/screen"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15"
+                  className="mt-1 h-9 w-full rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 font-mono text-xs text-[#161918] outline-none focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12"
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
-                功能说明（供智能体规划器参考）
+              <label className="text-xs font-medium text-[#525856]">
+                功能说明
                 <input
                   value={remoteDesc}
                   onChange={(e) => setRemoteDesc(e.target.value)}
                   required
-                  placeholder="根据打鼾、夜间憋醒与血压趋势评估阻塞性睡眠呼吸暂停风险"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15"
+                  placeholder="供智能体规划器识别何时调用该工具"
+                  className="mt-1 h-9 w-full rounded-lg border border-[rgba(22,25,24,0.14)] bg-[#FFFFFF] px-3 text-xs text-[#161918] outline-none focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12"
                 />
               </label>
             </div>
+
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-medium text-sky-800">{remoteNotice}</div>
+              <div className="text-xs text-[#525856]">{remoteNotice}</div>
               <button
                 type="submit"
                 disabled={!isAdmin || remoteBusy}
-                className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50"
+                className="h-9 rounded-lg bg-[#18181B] px-5 text-xs font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#27272A] active:scale-[0.98] disabled:opacity-50"
               >
-                {remoteBusy ? "正在注册..." : "确认热注册"}
+                {remoteBusy ? "正在注册" : "确认注册"}
               </button>
             </div>
           </form>
         )}
 
-        {/* Tool Cards Grid */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {tools.map((t) => {
-            const proto = PROTOCOL_BADGE[t.protocol] || PROTOCOL_BADGE.builtin;
-            return (
-              <div
-                key={t.tool_name}
-                className={`card-soft glass-card-hover rounded-3xl p-6 transition ${
-                  t.enabled ? "" : "opacity-70 grayscale-[20%]"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-slate-900">{t.display_name}</h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-indigo-50/90 px-3 py-0.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200/70">
-                        {t.skill_group}
-                      </span>
-                      <span className={`rounded-full px-3 py-0.5 text-xs font-medium ${proto.cls}`}>
-                        {proto.label}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!isAdmin || busyTool === t.tool_name}
-                    onClick={() => handleToggle(t)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                      t.enabled
-                        ? "bg-emerald-50/90 text-emerald-800 ring-1 ring-emerald-200/90 hover:bg-emerald-100"
-                        : "bg-slate-100/90 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200"
-                    } disabled:cursor-not-allowed`}
-                  >
-                    <Power className="h-4 w-4" />
-                    {busyTool === t.tool_name ? "切换中" : t.enabled ? "已启用" : "已停用"}
-                  </button>
-                </div>
+        {/* Partitioned Registry: Builtin Core Tools vs External MCP / HTTP Services */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#161918]">内置核心临床能力</h3>
+            <span className="font-mono text-xs text-[#6A716E] tabular-nums">
+              {builtinTools.filter((t) => t.enabled).length} / {builtinTools.length} 已启用
+            </span>
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            {builtinTools.map(renderToolCard)}
+          </div>
+        </section>
 
-                <p className="mt-4 text-sm leading-relaxed text-slate-600">{t.description}</p>
-
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/60 pt-4 text-xs text-slate-500 tabular-nums">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span>调用次数：{t.call_count} 次</span>
-                    <span>平均响应：{t.avg_latency_ms} ms</span>
-                    <span>超时保护：{t.timeout_sec} 秒</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOpenSchema(openSchema === t.tool_name ? null : t.tool_name)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
-                  >
-                    <Code2 className="h-4 w-4" />
-                    {openSchema === t.tool_name ? "收起技术接口" : "查看技术接口"}
-                  </button>
-                </div>
-
-                {openSchema === t.tool_name && (
-                  <div className="animate-fade-slide-up mt-4 space-y-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 p-4 text-xs text-slate-200">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2 font-mono text-slate-400">
-                      <span>ID: {t.tool_name}</span>
-                      {t.source_endpoint && <span>Endpoint: {t.source_endpoint}</span>}
-                    </div>
-                    <pre className="clinical-scroll overflow-x-auto font-mono text-xs leading-relaxed text-emerald-300">
-                      {JSON.stringify(t.input_schema, null, 2)}
-                    </pre>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {externalTools.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#161918]">外部 MCP 与远程扩展服务</h3>
+              <span className="font-mono text-xs text-[#6A716E] tabular-nums">
+                {externalTools.filter((t) => t.enabled).length} / {externalTools.length} 已启用
+              </span>
+            </div>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              {externalTools.map(renderToolCard)}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

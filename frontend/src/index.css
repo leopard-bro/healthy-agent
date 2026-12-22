@@ -1,5 +1,26 @@
 @import "tailwindcss";
 
+:root {
+  --bg-page: #f7f7f5;
+  --bg-sidebar: #f3f3f0;
+  --bg-card: #ffffff;
+  --bg-raised: #efeeeb;
+  --bg-hover: #e7e6e2;
+
+  --border-hairline: rgba(22, 25, 24, 0.08);
+  --border-strong: rgba(22, 25, 24, 0.16);
+
+  --text-primary: #161918;
+  --text-secondary: #525856;
+  --text-muted: #6a716e;
+
+  --semantic-positive: #15803d;
+  --semantic-warning: #b45309;
+  --semantic-negative: #dc2626;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   html {
     font-size: 16px;
@@ -9,90 +30,121 @@
   }
 
   body {
-    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f1f5f9;
-    color: #0f172a;
+    font-family:
+      "Noto Sans SC",
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.6;
+    letter-spacing: 0;
+    line-break: strict;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  em {
+    font-style: normal;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 }
 
-/* Precision Medical-Tech Atmospheric Canvas */
-.med-mesh-bg {
-  background-color: #eef4f8;
-  background-image:
-    radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px),
-    linear-gradient(135deg, #f3f7fa 0%, #edf3f8 50%, #f1f5fa 100%);
-  background-size: 24px 24px, 100% 100%;
+/* Primary flat raised paper surface */
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(22, 25, 24, 0.04);
 }
 
-/* Frosted Translucent Chrome (Header / Sidebar) */
-.glass-chrome {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
+/* Floating surface for drawers, popovers & toasts */
+.surface-panel {
+  background-color: var(--bg-card);
+  border: 1px solid rgba(22, 25, 24, 0.1);
+  box-shadow: 0 8px 24px rgba(22, 25, 24, 0.08);
 }
 
-/* Upgraded Global Glassmorphic Card */
-.card-soft {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 4px 24px -6px rgba(15, 23, 42, 0.06),
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* Micro-Elevation Hover Interaction */
-.glass-card-hover {
+/* Signature detail: clinical evidence citation tick [G-HTN-01] */
+.evidence-tick {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: #f3f3f0;
+  color: #0f766e;
+  border: 1px solid rgba(15, 118, 110, 0.22);
   transition:
-    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s ease,
-    border-color 0.22s ease;
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
 }
 
-.glass-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 1);
-  box-shadow:
-    0 12px 32px -10px rgba(15, 23, 42, 0.1),
-    0 2px 6px rgba(15, 23, 42, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+.evidence-tick:hover {
+  background-color: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.36);
 }
 
-/* Frosted Translucent Pill */
-.glass-pill {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+/* Keyboard shortcut keycap */
+.kbd-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: #f3f3f0;
+  color: var(--text-secondary);
+  border: 1px solid rgba(22, 25, 24, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(22, 25, 24, 0.08);
 }
 
-/* Scrollbar */
+/* Quiet thin scrollbar */
 .clinical-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 .clinical-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .clinical-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(22, 25, 24, 0.16);
   border-radius: 999px;
 }
+
 .clinical-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.75);
+  background: rgba(22, 25, 24, 0.28);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Motion Keyframes */
-@keyframes fadeSlideUp {
+/* Single-curve purposeful motion */
+@keyframes fadeRise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -100,10 +152,10 @@
   }
 }
 
-@keyframes drawerSlideIn {
+@keyframes drawerEnter {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(20px);
   }
   to {
     opacity: 1;
@@ -111,14 +163,14 @@
   }
 }
 
-@keyframes toastSlideIn {
+@keyframes toastEnter {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.96);
+    transform: translateY(-6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -131,59 +183,47 @@
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 @keyframes cursorBlink {
-  0%, 49% {
+  0%,
+  49% {
     opacity: 1;
   }
-  50%, 100% {
+  50%,
+  100% {
     opacity: 0;
   }
 }
 
-@keyframes ambientFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
+@keyframes skeletonFade {
+  0%,
+  100% {
+    opacity: 0.55;
   }
   50% {
-    transform: translate3d(16px, -14px, 0) scale(1.06);
+    opacity: 1;
   }
 }
 
-.animate-fade-slide-up {
-  animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+.animate-fade-rise {
+  animation: fadeRise 280ms var(--ease-out) both;
 }
 
 .animate-drawer-in {
-  animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: drawerEnter 260ms var(--ease-out) both;
 }
 
 .animate-toast-in {
-  animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toastEnter 200ms var(--ease-out) both;
 }
 
 .animate-progress-shrink {
   transform-origin: left center;
-  animation: progressShrink 3.2s linear forwards;
+  animation: progressShrink 3200ms linear forwards;
 }
 
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(226, 232, 240, 0.55) 25%,
-    rgba(241, 245, 249, 0.92) 50%,
-    rgba(226, 232, 240, 0.55) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s ease-in-out infinite;
+.skeleton-block {
+  background-color: var(--bg-raised);
+  animation: skeletonFade 1.5s var(--ease-out) infinite;
 }
 
 .streaming-caret {
@@ -192,11 +232,7 @@
   height: 1.05em;
   margin-left: 3px;
   vertical-align: -0.15em;
-  border-radius: 999px;
+  border-radius: 1px;
   background: currentColor;
-  animation: cursorBlink 0.95s ease-in-out infinite;
-}
-
-.animate-ambient-float {
-  animation: ambientFloat 12s ease-in-out infinite;
+  animation: cursorBlink 900ms steps(1) infinite;
 }

@@ -1,4 +1,4 @@
-/** Declarative RBAC UI Strategy Center — Role-Adaptive Navigation, Theme, Default Landing & Capabilities */
+/** Declarative RBAC UI Strategy Center — Unified Clinical-Paper Shell + Restrained Solid Role Accent */
 export type UserRole = "PATIENT" | "CLINICIAN" | "ADMIN";
 export type ActiveTab = "cohort" | "chat" | "vitals" | "reports" | "plugins" | "observability";
 
@@ -13,20 +13,20 @@ export interface NavGroupConfig {
 }
 
 export interface RoleTheme {
-  logoBg: string;
+  accentHex: string;
+  brandMarkBg: string;
   primaryBtn: string;
   navActive: string;
   navActiveIcon: string;
+  navIndicator: string;
   userBubble: string;
-  rolePill: string;
-  loginCardSelected: string;
-  loginBadgeSelected: string;
+  roleDot: string;
+  roleTag: string;
+  selectedCard: string;
   accentText: string;
   softTag: string;
-  ringFocus: string;
-  ambientWash: string;
-  heroGradient: string;
-  accentHex: string;
+  focusInput: string;
+  focusRing: string;
 }
 
 export interface RoleCapabilities {
@@ -59,7 +59,7 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
   PATIENT: {
     role: "PATIENT",
     brandName: "openCHA 健康助手",
-    brandSubtitle: "您的居家慢病管理与健康咨询伙伴",
+    brandSubtitle: "居家慢病体征记录、循证问诊与复诊报告工作台",
     roleLabel: "个人用户",
     loginDesc: "查看个人体征趋势、发起健康咨询与导出复诊报告",
     defaultTab: "chat",
@@ -75,20 +75,22 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       },
     ],
     theme: {
-      logoBg: "bg-gradient-to-br from-teal-500 to-cyan-700 shadow-lg shadow-teal-600/25",
-      primaryBtn: "bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-md shadow-teal-600/20",
-      navActive: "bg-white/90 font-semibold text-teal-800 ring-1 ring-teal-300/70 shadow-sm shadow-teal-600/10 backdrop-blur-md",
-      navActiveIcon: "text-teal-600",
-      userBubble: "bg-gradient-to-br from-teal-600 to-cyan-700 text-white shadow-md shadow-teal-700/20",
-      rolePill: "bg-teal-50/90 text-teal-800 ring-1 ring-teal-200/80 backdrop-blur-sm",
-      loginCardSelected: "border-teal-400/90 bg-teal-50/75 ring-2 ring-teal-500/20 shadow-sm shadow-teal-500/10 backdrop-blur-md",
-      loginBadgeSelected: "bg-gradient-to-r from-teal-600 to-cyan-600 text-white",
-      accentText: "text-teal-700",
-      softTag: "bg-teal-50/85 text-teal-800 ring-1 ring-teal-200/80",
-      ringFocus: "focus:border-teal-500 focus:ring-teal-500/20",
-      ambientWash: "from-teal-300/30 via-cyan-200/20 to-emerald-200/25",
-      heroGradient: "from-teal-600 via-cyan-600 to-emerald-600",
-      accentHex: "#0d9488",
+      accentHex: "#0F766E",
+      brandMarkBg: "bg-[#0F766E]",
+      primaryBtn:
+        "bg-[#0F766E] text-white hover:bg-[#115E59] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
+      navActive:
+        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
+      navActiveIcon: "text-[#0F766E]",
+      navIndicator: "bg-[#0F766E]",
+      userBubble: "bg-[#0F766E] text-white",
+      roleDot: "bg-[#0F766E]",
+      roleTag: "bg-[#0F766E]/[0.08] text-[#0F766E] border border-[#0F766E]/20",
+      selectedCard: "border-[#0F766E] bg-[#FFFFFF] ring-1 ring-[#0F766E]/20",
+      accentText: "text-[#0F766E]",
+      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      focusInput: "focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15",
+      focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
     },
     capabilities: {
       canViewCohort: false,
@@ -109,7 +111,7 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
     brandName: "openCHA 临床随访台",
     brandSubtitle: "签约慢病队列风险分层与循证随访辅助",
     roleLabel: "健康管理师",
-    loginDesc: "多患者风险分层总览、临床辅助问诊、用药禁忌核查与随访报告",
+    loginDesc: "多患者风险分层、临床辅助问诊、用药禁忌核查与随访报告",
     defaultTab: "cohort",
     allowedTabs: ["cohort", "chat", "vitals", "reports"],
     navGroups: [
@@ -124,20 +126,22 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       },
     ],
     theme: {
-      logoBg: "bg-gradient-to-br from-sky-500 to-blue-700 shadow-lg shadow-sky-600/25",
-      primaryBtn: "bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-md shadow-sky-600/20",
-      navActive: "bg-white/90 font-semibold text-sky-900 ring-1 ring-sky-300/70 shadow-sm shadow-sky-600/10 backdrop-blur-md",
-      navActiveIcon: "text-sky-600",
-      userBubble: "bg-gradient-to-br from-sky-600 to-blue-700 text-white shadow-md shadow-sky-700/20",
-      rolePill: "bg-sky-50/90 text-sky-800 ring-1 ring-sky-200/80 backdrop-blur-sm",
-      loginCardSelected: "border-sky-400/90 bg-sky-50/75 ring-2 ring-sky-500/20 shadow-sm shadow-sky-500/10 backdrop-blur-md",
-      loginBadgeSelected: "bg-gradient-to-r from-sky-600 to-blue-600 text-white",
-      accentText: "text-sky-700",
-      softTag: "bg-sky-50/85 text-sky-800 ring-1 ring-sky-200/80",
-      ringFocus: "focus:border-sky-500 focus:ring-sky-500/20",
-      ambientWash: "from-sky-300/30 via-blue-200/20 to-cyan-200/25",
-      heroGradient: "from-sky-600 via-blue-600 to-cyan-600",
-      accentHex: "#0284c7",
+      accentHex: "#1E4E79",
+      brandMarkBg: "bg-[#1E4E79]",
+      primaryBtn:
+        "bg-[#1E4E79] text-white hover:bg-[#173D60] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E4E79]",
+      navActive:
+        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
+      navActiveIcon: "text-[#1E4E79]",
+      navIndicator: "bg-[#1E4E79]",
+      userBubble: "bg-[#1E4E79] text-white",
+      roleDot: "bg-[#1E4E79]",
+      roleTag: "bg-[#1E4E79]/[0.08] text-[#1E4E79] border border-[#1E4E79]/20",
+      selectedCard: "border-[#1E4E79] bg-[#FFFFFF] ring-1 ring-[#1E4E79]/20",
+      accentText: "text-[#1E4E79]",
+      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      focusInput: "focus:border-[#1E4E79] focus:ring-2 focus:ring-[#1E4E79]/15",
+      focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E4E79]",
     },
     capabilities: {
       canViewCohort: true,
@@ -175,20 +179,22 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
       },
     ],
     theme: {
-      logoBg: "bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg shadow-indigo-600/25",
-      primaryBtn: "bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-md shadow-indigo-600/20",
-      navActive: "bg-white/90 font-semibold text-indigo-900 ring-1 ring-indigo-300/70 shadow-sm shadow-indigo-600/10 backdrop-blur-md",
-      navActiveIcon: "text-indigo-600",
-      userBubble: "bg-gradient-to-br from-indigo-600 to-violet-700 text-white shadow-md shadow-indigo-700/20",
-      rolePill: "bg-indigo-50/90 text-indigo-800 ring-1 ring-indigo-200/80 backdrop-blur-sm",
-      loginCardSelected: "border-indigo-400/90 bg-indigo-50/75 ring-2 ring-indigo-500/20 shadow-sm shadow-indigo-500/10 backdrop-blur-md",
-      loginBadgeSelected: "bg-gradient-to-r from-indigo-600 to-violet-600 text-white",
-      accentText: "text-indigo-700",
-      softTag: "bg-indigo-50/85 text-indigo-800 ring-1 ring-indigo-200/80",
-      ringFocus: "focus:border-indigo-500 focus:ring-indigo-500/20",
-      ambientWash: "from-indigo-300/30 via-violet-200/20 to-blue-200/25",
-      heroGradient: "from-indigo-600 via-violet-600 to-blue-600",
-      accentHex: "#4f46e5",
+      accentHex: "#18181B",
+      brandMarkBg: "bg-[#18181B]",
+      primaryBtn:
+        "bg-[#18181B] text-white hover:bg-[#27272A] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]",
+      navActive:
+        "bg-[#FFFFFF] text-[#161918] font-medium border border-[rgba(22,25,24,0.08)] shadow-[0_1px_2px_rgba(22,25,24,0.04)]",
+      navActiveIcon: "text-[#161918]",
+      navIndicator: "bg-[#18181B]",
+      userBubble: "bg-[#18181B] text-white",
+      roleDot: "bg-[#18181B]",
+      roleTag: "bg-[#18181B]/[0.07] text-[#161918] border border-[rgba(22,25,24,0.16)]",
+      selectedCard: "border-[#18181B] bg-[#FFFFFF] ring-1 ring-[#18181B]/15",
+      accentText: "text-[#161918]",
+      softTag: "bg-[#F3F3F0] text-[#525856] border border-[rgba(22,25,24,0.08)]",
+      focusInput: "focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12",
+      focusRing: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]",
     },
     capabilities: {
       canViewCohort: false,

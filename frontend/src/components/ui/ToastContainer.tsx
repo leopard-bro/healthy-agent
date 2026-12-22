@@ -1,4 +1,4 @@
-/** Global Frosted Glass Toast Notification Stack */
+/** Quiet Clinical Paper Toast Stack — Flat Surface, Solid Semantic Accents, Single Easing Curve */
 import React from "react";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import type { ToastItem } from "../../services/types";
@@ -11,35 +11,30 @@ interface Props {
 const TONE_CONFIG: Record<
   ToastItem["tone"],
   {
-    icon: React.ComponentType<{ className?: string }>;
-    iconWrap: string;
-    ring: string;
-    bar: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number | string }>;
+    iconCls: string;
+    barCls: string;
   }
 > = {
   success: {
     icon: CheckCircle2,
-    iconWrap: "bg-emerald-500/15 text-emerald-600",
-    ring: "ring-emerald-300/60",
-    bar: "bg-gradient-to-r from-emerald-500 to-teal-500",
+    iconCls: "text-[#15803D]",
+    barCls: "bg-[#15803D]",
   },
   info: {
     icon: Info,
-    iconWrap: "bg-sky-500/15 text-sky-600",
-    ring: "ring-sky-300/60",
-    bar: "bg-gradient-to-r from-sky-500 to-cyan-500",
+    iconCls: "text-[#525856]",
+    barCls: "bg-[#161918]",
   },
   warning: {
     icon: AlertTriangle,
-    iconWrap: "bg-amber-500/15 text-amber-600",
-    ring: "ring-amber-300/60",
-    bar: "bg-gradient-to-r from-amber-500 to-orange-500",
+    iconCls: "text-[#B45309]",
+    barCls: "bg-[#B45309]",
   },
   error: {
     icon: XCircle,
-    iconWrap: "bg-rose-500/15 text-rose-600",
-    ring: "ring-rose-300/60",
-    bar: "bg-gradient-to-r from-rose-500 to-pink-500",
+    iconCls: "text-[#DC2626]",
+    barCls: "bg-[#DC2626]",
   },
 };
 
@@ -48,7 +43,7 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
 
   return (
     <div
-      className="pointer-events-none fixed left-1/2 top-20 z-50 flex w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2.5"
+      className="pointer-events-none fixed left-1/2 top-16 z-50 flex w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2"
       aria-live="polite"
     >
       {toasts.map((t) => {
@@ -57,26 +52,28 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
         return (
           <div
             key={t.id}
-            className={`animate-toast-in pointer-events-auto relative overflow-hidden rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-xl shadow-slate-900/10 ring-1 backdrop-blur-xl ${cfg.ring}`}
+            className="surface-panel animate-toast-in pointer-events-auto relative overflow-hidden rounded-xl px-4 py-3"
           >
             <div className="flex items-start gap-3">
-              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${cfg.iconWrap}`}>
-                <Icon className="h-4.5 w-4.5" />
+              <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${cfg.iconCls}`}>
+                <Icon className="h-4 w-4" strokeWidth={1.5} />
               </div>
-              <div className="min-w-0 flex-1 pt-0.5">
-                <div className="text-sm font-semibold text-slate-900">{t.title}</div>
-                {t.description && <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{t.description}</p>}
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-[#161918]">{t.title}</div>
+                {t.description && (
+                  <p className="mt-0.5 text-xs leading-5 text-[#525856]">{t.description}</p>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => onDismiss(t.id)}
-                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100/80 hover:text-slate-700"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#6A716E] transition-colors duration-150 hover:bg-[#F3F3F0] hover:text-[#161918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#161918]"
                 aria-label="关闭通知"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
-            <div className={`animate-progress-shrink absolute bottom-0 left-0 right-0 h-0.5 ${cfg.bar}`} />
+            <div className={`animate-progress-shrink absolute bottom-0 left-0 right-0 h-0.5 ${cfg.barCls}`} />
           </div>
         );
       })}
