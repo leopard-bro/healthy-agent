@@ -42,20 +42,30 @@ flowchart LR
 
 ---
 
-## 实机交互界面展示
+## 实机交互界面展示（临床纸质风 DESIGN.md + 三角色独立工作台）
 
-### 1. 智能健康咨询、实时轨迹溯源与 OpenTelemetry 节点耗时瀑布图（Span Waterfall）
-支持 **历史持久化会话切换**、**高危用药 `interrupt()` HITL 断点开关**、**本地两层 PII 脱敏审计** 以及 **7 节点毫秒级 Span 瀑布图**：
+> 全站基于 [frontend/DESIGN.md](./frontend/DESIGN.md) 临床纸质风（Clinical Parchment）设计系统构建，按 `PATIENT`（深松绿）/ `CLINICIAN`（深靛蓝）/ `ADMIN`（炭墨黑）动态切换角色主题色与工作台信息架构。
 
-![智能对话与节点耗时瀑布图](./docs/assets/ui_chat_waterfall.png)
+### 1. 晨光静物 58/42 分屏登录与角色切换（双轨 `HttpOnly Cookie` 认证）
+![登录工作台](./docs/assets/ui_login.png)
 
-### 2. 生产级可观测性监控台与 Prometheus `/metrics`
-内置 **KPI 延迟/脱敏/HITL 卡片**、**微内核 & FastMCP 工具调用频次柱状图**、**意图分布与 PII 实体明细**、**最近执行轨迹一键瀑布回放** 以及标准 **Prometheus 0.0.4 `/metrics` 暴露端点**：
+### 2. 患者端循证健康助手与可折叠历史记录面板
+支持 **默认收起/展开的临床纸质风对话历史面板**（时间分组、搜索、行内重命名与两步确认删除）、**零 PII 干净标题**、**740px 无框循证阅读流**、可点击指南角标 `[G-HTN-01]` 与 **分析依据 / 节点 Span 瀑布图抽屉**：
 
-![生产级可观测性与 Prometheus 监控台](./docs/assets/ui_observability.png)
+![患者端循证对话与可折叠历史面板](./docs/assets/ui_chat_waterfall.png)
 
-### 3. 微内核插件治理与独立进程 FastMCP (Stdio / HTTP) 一键热发现
-管理员可一键握手独立子进程 [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py)，通过官方 `mcp.ClientSession` + `stdio_client` 动态注册 3 个零 PII 临床专科计算器：
+### 3. 健康管理师端慢病随访总览与风险分层队列
+提供 **签约患者风险自动分层**（重点随访 / 常规关注）、**14 天居家血压趋势 Sparkline 曲线**、空腹血糖与夜间睡眠指标一览，以及在服药物相互作用禁忌高亮：
+
+![健康管理师随访总览与风险分层](./docs/assets/ui_clinician_cohort.png)
+
+### 4. 系统管理员端平台运行监控与 Prometheus `/metrics`
+实时展示 **本地模型 `qwen3:8b` + `bge-m3(CPU)` + `PostgreSQL / Redis`** 真中间件运行探针、4 列一体化运维指标带（咨询延迟、隐私脱敏、HITL 断点、护栏与限流）、**临床工具调用分布** 与 **意图/隐私实体统计**：
+
+![平台运行与安全监控台](./docs/assets/ui_observability.png)
+
+### 5. 微内核插件治理与独立进程 FastMCP (`Stdio` / `HTTP`) 一键热发现
+管理员可一键握手独立子进程 [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py)，通过官方 `mcp.ClientSession` + `stdio_client` 动态注册 3 个零 PII 临床专科计算器，并支持内置插件热启停与接口定义查看：
 
 ![微内核插件治理与独立进程 FastMCP 热发现](./docs/assets/ui_fastmcp_plugins.png)
 
