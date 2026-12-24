@@ -17,7 +17,7 @@
 
 ```mermaid
 flowchart LR
-    U["前端临床工作台<br/>React 18 + TS + Recharts<br/>临床纸质风 DESIGN.md / 折叠会话历史 / Span 瀑布"] -->|HttpOnly Cookie / Bearer + SSE| GW["API 安全网关<br/>RBAC · Redis Lua 滑动窗口限流(429)<br/>OWASP 安全头 · 持久化审计表 · /metrics"]
+    U["前端临床工作台<br/>React 18 + TS + Recharts<br/>现代医疗纯白风 DESIGN.md / 折叠会话历史 / Span 瀑布"] -->|HttpOnly Cookie / Bearer + SSE| GW["API 安全网关<br/>RBAC · Redis Lua 滑动窗口限流(429)<br/>OWASP 安全头 · 持久化审计表 · /metrics"]
     GW --> PII["两层本地 PII 脱敏网关<br/>正则 + 中文上下文 NER + 临床白名单<br/>脱敏即销毁 raw_message · 27.9k docs/s"]
     PII --> LG["LangGraph StateGraph 协调器<br/>Zero-Pickle JSON v2 Checkpointer (有界 LRU)<br/>interrupt() 意图澄清 / 高危用药断点"]
     LG --> S1["阶段 1 并发采集 (asyncio.gather)"]
@@ -42,15 +42,15 @@ flowchart LR
 
 ---
 
-## 实机交互界面展示（临床纸质风 DESIGN.md + 三角色独立工作台）
+## 实机交互界面展示（现代医疗纯白风 DESIGN.md + 三角色独立工作台）
 
-> 全站基于 [frontend/DESIGN.md](./frontend/DESIGN.md) 临床纸质风（Clinical Parchment）设计系统构建，按 `PATIENT`（深松绿）/ `CLINICIAN`（深靛蓝）/ `ADMIN`（炭墨黑）动态切换角色主题色与工作台信息架构。
+> 全站基于 [frontend/DESIGN.md](./frontend/DESIGN.md) 现代医疗纯白风（Crisp Clinical White：`#F8FAFC` / `#F1F5F9` / `#FFFFFF` + 现代几何无衬线 `Noto Sans SC`）设计系统构建，按 `PATIENT`（临床深青绿）/ `CLINICIAN`（临床深蓝）/ `ADMIN`（炭墨黑）动态切换角色主题色与工作台信息架构。
 
 ### 1. 晨光静物 58/42 分屏登录与角色切换（双轨 `HttpOnly Cookie` 认证）
 ![登录工作台](./docs/assets/ui_login.png)
 
 ### 2. 患者端循证健康助手与可折叠历史记录面板
-支持 **默认收起/展开的临床纸质风对话历史面板**（时间分组、搜索、行内重命名与两步确认删除）、**零 PII 干净标题**、**740px 无框循证阅读流**、可点击指南角标 `[G-HTN-01]` 与 **分析依据 / 节点 Span 瀑布图抽屉**：
+支持 **默认收起/展开的临床侧边历史面板**（时间分组、搜索、行内重命名与两步确认删除）、**零 PII 干净标题**、**740px 无框循证阅读流**、可点击指南角标 `[G-HTN-01]` 与 **分析依据 / 节点 Span 瀑布图抽屉**：
 
 ![患者端循证对话与可折叠历史面板](./docs/assets/ui_chat_waterfall.png)
 
@@ -139,7 +139,9 @@ opencha-project/
 ├── docker-compose.yml            # PostgreSQL 16 + Redis 7 + FastMCP + FastAPI + Nginx 五容器编排
 ├── LICENSE                       # MIT License
 ├── start_dev.ps1                 # Windows 本地一键启动脚本
-├── docs/assets/                  # 架构逻辑/时序图与实机交互截图
+├── docs/
+│   ├── 后端设计说明文档.md        # 后端全模块架构、数据与接口详细设计文档
+│   └── assets/                   # 架构逻辑/时序图与最新 1440×900 实机交互截图
 ├── backend/
 │   ├── Dockerfile                # 容器启动自动执行 alembic upgrade head && uvicorn
 │   ├── requirements.txt
@@ -160,7 +162,7 @@ opencha-project/
 │   ├── clinical_mcp_server.py    # 独立进程 FastMCP 临床计算服务（支持 stdio 与 streamable-http）
 │   ├── Dockerfile
 │   └── requirements.txt
-├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（临床纸质风 DESIGN.md + 默认收起历史面板 + HttpOnly 认证）
+├── frontend/                     # React 18 + TypeScript + Vite + TailwindCSS + Recharts（现代医疗纯白风 DESIGN.md + 默认收起历史面板 + HttpOnly 认证）
 ├── eval/
 │   ├── dataset.json              # 70 条黄金临床评测数据集（RAG + PII + Agent）
 │   ├── run_eval.py               # 自动化评测与消融实验脚本

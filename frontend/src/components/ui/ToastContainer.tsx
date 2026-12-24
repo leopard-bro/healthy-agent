@@ -23,8 +23,8 @@ const TONE_CONFIG: Record<
   },
   info: {
     icon: Info,
-    iconCls: "text-[#57544F]",
-    barCls: "bg-[#1A1918]",
+    iconCls: "text-[#475569]",
+    barCls: "bg-[#0F172A]",
   },
   warning: {
     icon: AlertTriangle,
@@ -59,15 +59,15 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-[#1A1918]">{t.title}</div>
+                <div className="text-sm font-medium text-[#0F172A]">{t.title}</div>
                 {t.description && (
-                  <p className="mt-0.5 text-xs leading-5 text-[#57544F]">{t.description}</p>
+                  <p className="mt-0.5 text-xs leading-5 text-[#475569]">{t.description}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => onDismiss(t.id)}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#76726B] transition-colors duration-150 hover:bg-[#F2F0EA] hover:text-[#1A1918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1918]"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#64748B] transition-colors duration-150 hover:bg-[#F1F5F9] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]"
                 aria-label="关闭通知"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />

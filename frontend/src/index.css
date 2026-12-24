@@ -1,39 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  /* Warm Clinical Parchment Neutral Ramp (aligned with frontend/DESIGN.md) */
-  --bg-page: #f9f8f4;
-  --bg-sidebar: #f2f0ea;
+  /* Crisp Clinical White Neutral Ramp (Apple Health / Linear inspired, aligned with frontend/DESIGN.md) */
+  --bg-page: #f8fafc;
+  --bg-sidebar: #f1f5f9;
   --bg-card: #ffffff;
-  --bg-raised: #eae7df;
-  --bg-hover: #e3dfd5;
+  --bg-raised: #e2e8f0;
+  --bg-hover: #cbd5e1;
 
-  --border-hairline: rgba(26, 25, 24, 0.08);
-  --border-strong: rgba(26, 25, 24, 0.16);
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
 
-  --text-primary: #1a1918;
-  --text-secondary: #57544f;
-  --text-muted: #76726b;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
 
   /* Clinical Semantic Status */
   --semantic-positive: #15803d;
   --semantic-warning: #b45309;
   --semantic-negative: #dc2626;
 
-  /* Default Role Accent (Patient Pine Teal — overridden via [data-role]) */
+  /* Default Role Accent (Patient Clinical Teal — overridden via [data-role]) */
   --accent: #0f766e;
   --accent-hover: #115e59;
   --accent-soft: rgba(15, 118, 110, 0.08);
   --accent-border: rgba(15, 118, 110, 0.24);
 
-  /* Elevation Physics (Vercel shadow-as-border + Notion Whisper) */
+  /* Elevation Physics (Vercel shadow-as-border + crisp soft elevation) */
   --shadow-hairline:
-    0 0 0 1px rgba(26, 25, 24, 0.08),
-    0 1px 2px rgba(26, 25, 24, 0.03);
+    0 0 0 1px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-whisper:
-    0 0 0 1px rgba(26, 25, 24, 0.08),
-    0 4px 12px rgba(26, 25, 24, 0.05),
-    0 12px 32px rgba(26, 25, 24, 0.06);
+    0 0 0 1px rgba(15, 23, 42, 0.08),
+    0 4px 12px rgba(15, 23, 42, 0.05),
+    0 12px 32px rgba(15, 23, 42, 0.06);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -104,10 +104,17 @@
   }
 }
 
-/* Editorial Display Serif — strictly for anchor titles & clinical report covers */
+/* Modern Geometric Sans Display — tight tracking for crisp medical UI anchor titles */
 .font-display {
-  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
-  letter-spacing: -0.015em;
+  font-family:
+    "Noto Sans SC",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  letter-spacing: -0.025em;
 }
 
 /* Level 1: Vercel shadow-as-border crisp clinical paper sheet */
@@ -175,8 +182,8 @@
   border-radius: 4px;
   background-color: var(--bg-sidebar);
   color: var(--text-secondary);
-  border: 1px solid rgba(26, 25, 24, 0.12);
-  box-shadow: inset 0 -1px 0 rgba(26, 25, 24, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.08);
 }
 
 /* Quiet thin scrollbar */
@@ -190,12 +197,12 @@
 }
 
 .clinical-scroll::-webkit-scrollbar-thumb {
-  background: rgba(26, 25, 24, 0.16);
+  background: rgba(15, 23, 42, 0.16);
   border-radius: 999px;
 }
 
 .clinical-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(26, 25, 24, 0.28);
+  background: rgba(15, 23, 42, 0.28);
 }
 
 .tabular-nums {
@@ -327,7 +334,7 @@
     height: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
-    color: #1a1918 !important;
+    color: #0f172a !important;
   }
 
   .no-print {

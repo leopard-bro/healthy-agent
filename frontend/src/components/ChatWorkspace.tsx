@@ -345,35 +345,35 @@ export const ChatWorkspace: React.FC<Props> = ({
       : "结合近期血压、血糖、睡眠记录与权威临床指南提供居家参考，本地自动隐藏敏感信息。";
 
   return (
-    <div className="relative flex h-full flex-col bg-[#F9F8F4]">
+    <div className="relative flex h-full flex-col bg-[#F8FAFC]">
       {/* Admin Sandbox Notice Bar */}
       {capabilities.promptPersona === "admin_sandbox" && (
-        <div className="flex items-center gap-2 border-b border-[rgba(26,25,24,0.08)] bg-[#F2F0EA] px-6 py-2 text-xs text-[#57544F]">
-          <FlaskConical className="h-4 w-4 shrink-0 text-[#76726B]" strokeWidth={1.5} />
+        <div className="flex items-center gap-2 border-b border-[rgba(15,23,42,0.08)] bg-[#F1F5F9] px-6 py-2 text-xs text-[#475569]">
+          <FlaskConical className="h-4 w-4 shrink-0 text-[#64748B]" strokeWidth={1.5} />
           <span>联调沙箱模式：默认开启技术溯源视图，用于验证工具启停、MCP 外部服务与安全护栏。</span>
         </div>
       )}
 
       {/* Quiet Flush Context Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(26,25,24,0.08)] bg-[#F9F8F4] px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(15,23,42,0.08)] bg-[#F8FAFC] px-6 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-[#1A1918]">
+            <h2 className="text-sm font-semibold text-[#0F172A]">
               {capabilities.promptPersona === "clinician" ? `接诊患者：${patient.name}` : patient.name}
             </h2>
-            <span className="font-mono text-xs text-[#76726B] tabular-nums">
+            <span className="font-mono text-xs text-[#64748B] tabular-nums">
               {patient.gender} · {patient.age}岁
             </span>
             {patient.conditions.map((c) => (
               <span
                 key={c}
-                className="rounded border border-[rgba(26,25,24,0.08)] bg-[#F2F0EA] px-2 py-0.5 text-xs text-[#57544F]"
+                className="rounded border border-[rgba(15,23,42,0.08)] bg-[#F1F5F9] px-2 py-0.5 text-xs text-[#475569]"
               >
                 {c}
               </span>
             ))}
             {capabilities.promptPersona === "patient" && latestVital && bpSummary && (
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#57544F] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#475569] tabular-nums">
                 <span className={`h-1.5 w-1.5 rounded-full ${bpSummary.dotCls}`} />
                 <span>
                   最近血压 {formatBpPair(latestVital.systolic_bp, latestVital.diastolic_bp)} mmHg ·{" "}
@@ -382,7 +382,7 @@ export const ChatWorkspace: React.FC<Props> = ({
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-xs text-[#76726B]">{patient.baseline_notes}</p>
+          <p className="mt-0.5 truncate text-xs text-[#64748B]">{patient.baseline_notes}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -391,16 +391,16 @@ export const ChatWorkspace: React.FC<Props> = ({
             onClick={() => setHistoryOpen((v) => !v)}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ${
               historyOpen
-                ? "bg-[#EAE7DF] text-[#1A1918] shadow-[0_0_0_1px_rgba(26,25,24,0.12)]"
-                : "surface-card text-[#1A1918] hover:bg-[#F2F0EA]"
+                ? "bg-[#E2E8F0] text-[#0F172A] shadow-[0_0_0_1px_rgba(15,23,42,0.12)]"
+                : "surface-card text-[#0F172A] hover:bg-[#F1F5F9]"
             }`}
             title={historyOpen ? "收起对话历史" : "展开对话历史"}
             aria-expanded={historyOpen}
           >
-            <History className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+            <History className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
             <span>历史记录</span>
             {sessions.length > 0 && (
-              <span className="rounded bg-[#F2F0EA] px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#57544F] tabular-nums">
+              <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#475569] tabular-nums">
                 {sessions.length}
               </span>
             )}
@@ -416,9 +416,9 @@ export const ChatWorkspace: React.FC<Props> = ({
             type="button"
             disabled={isStreaming}
             onClick={onNewSession}
-            className="surface-card inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA] disabled:opacity-50"
+            className="surface-card inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] disabled:opacity-50"
           >
-            <Plus className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+            <Plus className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
             新对话
           </button>
 
@@ -427,7 +427,7 @@ export const ChatWorkspace: React.FC<Props> = ({
               className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ${
                 hitlConfirmHighRisk
                   ? "border border-[#B45309]/30 bg-[#FFFBEB] text-[#B45309]"
-                  : "surface-card text-[#57544F] hover:bg-[#F2F0EA]"
+                  : "surface-card text-[#475569] hover:bg-[#F1F5F9]"
               }`}
               title="开启后，检出高危用药冲突将暂停并等待人工确认"
             >
@@ -448,7 +448,7 @@ export const ChatWorkspace: React.FC<Props> = ({
               className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ${
                 traceDrawerOpen
                   ? theme.primaryBtn
-                  : "surface-card text-[#1A1918] hover:bg-[#F2F0EA]"
+                  : "surface-card text-[#0F172A] hover:bg-[#F1F5F9]"
               }`}
             >
               <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -468,17 +468,17 @@ export const ChatWorkspace: React.FC<Props> = ({
           <>
             {/* Backdrop scrim when acting as floating slide-over drawer */}
             <div
-              className={`absolute inset-0 z-20 bg-[#1A1918]/15 ${
+              className={`absolute inset-0 z-20 bg-[#0F172A]/15 ${
                 traceDrawerOpen ? "2xl:hidden" : "xl:hidden"
               }`}
               onClick={() => setHistoryOpen(false)}
               aria-hidden="true"
             />
             <div
-              className={`animate-drawer-left-in absolute inset-y-0 left-0 z-30 h-full w-[268px] max-w-[82vw] overflow-hidden shadow-[0_0_0_1px_rgba(26,25,24,0.08),0_12px_32px_rgba(26,25,24,0.1)] ${
+              className={`animate-drawer-left-in absolute inset-y-0 left-0 z-30 h-full w-[268px] max-w-[82vw] overflow-hidden shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_12px_32px_rgba(15,23,42,0.1)] ${
                 traceDrawerOpen
-                  ? "2xl:static 2xl:z-auto 2xl:shrink-0 2xl:border-r 2xl:border-[rgba(26,25,24,0.08)] 2xl:shadow-none"
-                  : "xl:static xl:z-auto xl:shrink-0 xl:border-r xl:border-[rgba(26,25,24,0.08)] xl:shadow-none"
+                  ? "2xl:static 2xl:z-auto 2xl:shrink-0 2xl:border-r 2xl:border-[rgba(15,23,42,0.08)] 2xl:shadow-none"
+                  : "xl:static xl:z-auto xl:shrink-0 xl:border-r xl:border-[rgba(15,23,42,0.08)] xl:shadow-none"
               }`}
             >
               <SessionHistoryPanel
@@ -509,20 +509,20 @@ export const ChatWorkspace: React.FC<Props> = ({
               <div className="mb-8">
                 <div className="mb-4 inline-flex items-center gap-2">
                   <BrandMark color={theme.accentHex} size={22} />
-                  <span className="font-mono text-xs text-[#76726B]">
+                  <span className="font-mono text-xs text-[#64748B]">
                     openCHA-CN · 循证临床辅助引擎
                   </span>
                 </div>
-                <h3 className="font-display text-2xl font-semibold leading-snug text-[#1A1918] sm:text-[28px]">
+                <h3 className="font-display text-2xl font-semibold leading-snug text-[#0F172A] sm:text-[28px]">
                   {pageTitle}
                 </h3>
-                <p className="mt-2.5 max-w-2xl text-[15px] leading-7 text-[#57544F]">
+                <p className="mt-2.5 max-w-2xl text-[15px] leading-7 text-[#475569]">
                   {pageSubtitle}
                 </p>
               </div>
 
               <div>
-                <p className="mb-3 text-xs font-medium text-[#76726B]">
+                <p className="mb-3 text-xs font-medium text-[#64748B]">
                   {capabilities.promptPersona === "clinician"
                     ? "常用临床随访指令"
                     : capabilities.promptPersona === "admin_sandbox"
@@ -538,14 +538,14 @@ export const ChatWorkspace: React.FC<Props> = ({
                         type="button"
                         disabled={isStreaming}
                         onClick={() => onSendMessage(item.text)}
-                        className="surface-card flex items-start gap-3 rounded-xl p-4 text-left transition-[box-shadow,background-color] duration-150 hover:shadow-[0_0_0_1px_rgba(26,25,24,0.16),0_4px_12px_rgba(26,25,24,0.04)] disabled:opacity-50"
+                        className="surface-card flex items-start gap-3 rounded-xl p-4 text-left transition-[box-shadow,background-color] duration-150 hover:shadow-[0_0_0_1px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.04)] disabled:opacity-50"
                       >
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-[#76726B]">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-[#64748B]">
                           <Icon className="h-4 w-4" strokeWidth={1.5} />
                         </span>
                         <div className="min-w-0">
-                          <div className="text-sm font-medium text-[#1A1918]">{item.title}</div>
-                          <p className="mt-1 text-xs leading-5 text-[#57544F]">{item.desc}</p>
+                          <div className="text-sm font-medium text-[#0F172A]">{item.title}</div>
+                          <p className="mt-1 text-xs leading-5 text-[#475569]">{item.desc}</p>
                         </div>
                       </button>
                     );
@@ -564,7 +564,7 @@ export const ChatWorkspace: React.FC<Props> = ({
             if (m.role === "user") {
               return (
                 <div key={m.id} className="animate-fade-rise flex justify-end">
-                  <div className="max-w-[82%] rounded-2xl bg-[#EAE7DF] px-4 py-3 text-[15px] leading-[1.65] text-[#1A1918]">
+                  <div className="max-w-[82%] rounded-2xl bg-[#E2E8F0] px-4 py-3 text-[15px] leading-[1.65] text-[#0F172A]">
                     <p className="whitespace-pre-wrap">{m.content}</p>
                   </div>
                 </div>
@@ -577,9 +577,9 @@ export const ChatWorkspace: React.FC<Props> = ({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <BrandMark color={theme.accentHex} size={18} />
-                    <span className="text-xs font-medium text-[#57544F]">openCHA 循证建议</span>
+                    <span className="text-xs font-medium text-[#475569]">openCHA 循证建议</span>
                     {isLastStreamingMsg && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#76726B]">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
                         <span className="h-1.5 w-1.5 rounded-full role-accent-bg" />
                         <span>{liveStageLabel || "正在生成循证建议"}</span>
                       </span>
@@ -590,14 +590,14 @@ export const ChatWorkspace: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => toggleStepsExpanded(m.id)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#F2F0EA] px-2.5 py-1 text-xs font-medium text-[#57544F] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#F1F5F9] px-2.5 py-1 text-xs font-medium text-[#475569] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" strokeWidth={1.5} />
                       <span>已核对档案与指南（{m.execution_steps.length} 步）</span>
                       {stepsExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+                        <ChevronUp className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+                        <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
                       )}
                     </button>
                   )}
@@ -613,9 +613,9 @@ export const ChatWorkspace: React.FC<Props> = ({
                           strokeWidth={1.5}
                         />
                         <div className="min-w-0">
-                          <div className="font-medium text-[#1A1918]">{st.label}</div>
+                          <div className="font-medium text-[#0F172A]">{st.label}</div>
                           {st.detail && (
-                            <div className="mt-0.5 truncate text-[#76726B]">{st.detail}</div>
+                            <div className="mt-0.5 truncate text-[#64748B]">{st.detail}</div>
                           )}
                         </div>
                       </div>
@@ -634,7 +634,7 @@ export const ChatWorkspace: React.FC<Props> = ({
 
                 {/* HITL / Clarification Choices */}
                 {m.clarification_options && m.clarification_options.length > 0 && (
-                  <div className="mt-5 space-y-2 border-t border-[rgba(26,25,24,0.08)] pt-4">
+                  <div className="mt-5 space-y-2 border-t border-[rgba(15,23,42,0.08)] pt-4">
                     <p className="text-xs font-medium text-[#B45309]">
                       {m.interrupt_type === "high_risk_med_confirm"
                         ? "检测到潜在用药风险，请确认后续处理方式"
@@ -647,7 +647,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                           type="button"
                           disabled={isStreaming}
                           onClick={() => onSendMessage(opt)}
-                          className="rounded-lg border border-[#B45309]/25 bg-[#FFFBEB] px-4 py-2.5 text-left text-sm font-medium text-[#1A1918] transition-colors duration-150 hover:border-[#B45309]/45 hover:bg-[#FEF3C7] disabled:opacity-50"
+                          className="rounded-lg border border-[#B45309]/25 bg-[#FFFBEB] px-4 py-2.5 text-left text-sm font-medium text-[#0F172A] transition-colors duration-150 hover:border-[#B45309]/45 hover:bg-[#FEF3C7] disabled:opacity-50"
                         >
                           {opt}
                         </button>
@@ -658,8 +658,8 @@ export const ChatWorkspace: React.FC<Props> = ({
 
                 {/* Quiet Follow-Up Prompts */}
                 {m.follow_ups && m.follow_ups.length > 0 && (
-                  <div className="mt-5 border-t border-[rgba(26,25,24,0.08)] pt-4">
-                    <p className="mb-2 text-xs font-medium text-[#76726B]">继续了解</p>
+                  <div className="mt-5 border-t border-[rgba(15,23,42,0.08)] pt-4">
+                    <p className="mb-2 text-xs font-medium text-[#64748B]">继续了解</p>
                     <div className="flex flex-wrap gap-2">
                       {m.follow_ups.map((fu) => (
                         <button
@@ -667,7 +667,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                           type="button"
                           disabled={isStreaming}
                           onClick={() => onSendMessage(fu)}
-                          className="surface-card rounded-lg px-3 py-1.5 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA] disabled:opacity-50"
+                          className="surface-card rounded-lg px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] disabled:opacity-50"
                         >
                           {fu}
                         </button>
@@ -678,7 +678,7 @@ export const ChatWorkspace: React.FC<Props> = ({
 
                 {/* Quiet Verification & Provenance Footer */}
                 {m.trace_id && (
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(26,25,24,0.08)] pt-3 text-xs text-[#76726B]">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(15,23,42,0.08)] pt-3 text-xs text-[#64748B]">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="inline-flex items-center gap-1.5 text-[#15803D]">
                         <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -698,7 +698,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => handleCopy(m)}
-                        className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-[#57544F] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-[#475569] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                         title="复制本条健康建议"
                       >
                         {copiedId === m.id ? (
@@ -708,7 +708,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                           </>
                         ) : (
                           <>
-                            <Copy className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+                            <Copy className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
                             <span>复制</span>
                           </>
                         )}
@@ -720,7 +720,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                         className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ${
                           traceDrawerOpen && activeTraceId === m.trace_id
                             ? theme.primaryBtn
-                            : "bg-[#F2F0EA] text-[#1A1918] hover:bg-[#EAE7DF]"
+                            : "bg-[#F1F5F9] text-[#0F172A] hover:bg-[#E2E8F0]"
                         }`}
                       >
                         <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -742,10 +742,10 @@ export const ChatWorkspace: React.FC<Props> = ({
             <div className="animate-fade-rise">
               <div className="mb-3 flex items-center gap-2">
                 <BrandMark color={theme.accentHex} size={18} />
-                <span className="text-xs font-medium text-[#57544F]">openCHA 循证分析中</span>
+                <span className="text-xs font-medium text-[#475569]">openCHA 循证分析中</span>
               </div>
               <div className="surface-card max-w-xl rounded-xl p-5">
-                <div className="flex items-center gap-2.5 text-sm font-medium text-[#1A1918]">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-[#0F172A]">
                   <span className="role-spinner h-3.5 w-3.5 shrink-0 animate-spin rounded-full" />
                   <span>{liveStageLabel || "正在查阅健康资料并整理建议"}</span>
                 </div>
@@ -762,8 +762,8 @@ export const ChatWorkspace: React.FC<Props> = ({
                             isDone
                               ? "border-[#15803D]/20 bg-[#F0FDF4] text-[#15803D]"
                               : isActive
-                              ? "border-[rgba(26,25,24,0.16)] bg-[#FFFFFF] text-[#1A1918]"
-                              : "border-transparent bg-[#F9F8F4] text-[#76726B]"
+                              ? "border-[rgba(15,23,42,0.16)] bg-[#FFFFFF] text-[#0F172A]"
+                              : "border-transparent bg-[#F8FAFC] text-[#64748B]"
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -772,7 +772,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                             ) : isActive ? (
                               <span className="role-spinner h-3 w-3 shrink-0 animate-spin rounded-full" />
                             ) : (
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B5B0A6]" />
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#94A3B8]" />
                             )}
                             <span className="font-medium">{step.label}</span>
                           </div>
@@ -796,9 +796,9 @@ export const ChatWorkspace: React.FC<Props> = ({
         <button
           type="button"
           onClick={scrollToBottom}
-          className="surface-panel animate-fade-rise absolute bottom-36 left-1/2 z-10 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F9F8F4]"
+          className="surface-panel animate-fade-rise absolute bottom-36 left-1/2 z-10 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F8FAFC]"
         >
-          <ChevronDown className="h-3.5 w-3.5 text-[#76726B]" strokeWidth={1.5} />
+          <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" strokeWidth={1.5} />
           <span>回到底部</span>
         </button>
       )}
@@ -807,7 +807,7 @@ export const ChatWorkspace: React.FC<Props> = ({
       <div className="shrink-0 px-6 pb-5 pt-2">
         <form
           onSubmit={handleSubmit}
-          className="surface-panel mx-auto max-w-[740px] rounded-2xl p-3 transition-[box-shadow] duration-150 focus-within:shadow-[0_0_0_1.5px_rgba(26,25,24,0.22),0_6px_20px_rgba(26,25,24,0.06)]"
+          className="surface-panel mx-auto max-w-[740px] rounded-2xl p-3 transition-[box-shadow] duration-150 focus-within:shadow-[0_0_0_1.5px_rgba(15,23,42,0.22),0_6px_20px_rgba(15,23,42,0.06)]"
         >
           <textarea
             ref={textareaRef}
@@ -823,16 +823,16 @@ export const ChatWorkspace: React.FC<Props> = ({
                 : "描述您的症状、近期血压变化或用药疑问"
             }
             disabled={isStreaming}
-            className="clinical-scroll max-h-40 min-h-10 w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-[#1A1918] outline-none placeholder:text-[#76726B] disabled:opacity-60"
+            className="clinical-scroll max-h-40 min-h-10 w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-[#0F172A] outline-none placeholder:text-[#64748B] disabled:opacity-60"
           />
 
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[rgba(26,25,24,0.07)] px-2 pt-2">
-            <div className="flex items-center gap-2 text-xs text-[#76726B]">
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[rgba(15,23,42,0.07)] px-2 pt-2">
+            <div className="flex items-center gap-2 text-xs text-[#64748B]">
               <span className="inline-flex items-center gap-1">
                 <kbd className="kbd-cap">Enter</kbd>
                 <span>发送</span>
               </span>
-              <span className="text-[rgba(26,25,24,0.2)]">/</span>
+              <span className="text-[rgba(15,23,42,0.2)]">/</span>
               <span className="inline-flex items-center gap-1">
                 <kbd className="kbd-cap">Shift</kbd>
                 <kbd className="kbd-cap">Enter</kbd>
@@ -845,7 +845,7 @@ export const ChatWorkspace: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setInput("")}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#76726B] transition-colors duration-150 hover:bg-[#F2F0EA] hover:text-[#1A1918]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition-colors duration-150 hover:bg-[#F1F5F9] hover:text-[#0F172A]"
                   title="清空输入"
                   aria-label="清空输入"
                 >

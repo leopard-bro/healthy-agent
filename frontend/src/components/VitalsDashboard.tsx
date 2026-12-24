@@ -59,7 +59,7 @@ const ClinicalChartTooltip: React.FC<CustomTooltipProps> = ({ active, label, pay
   if (!active || !payload || payload.length === 0) return null;
   return (
     <div className="surface-panel rounded-lg px-3 py-2 text-xs">
-      <div className="mb-1.5 font-mono text-[11px] font-medium text-[#76726B] tabular-nums">{label}</div>
+      <div className="mb-1.5 font-mono text-[11px] font-medium text-[#64748B] tabular-nums">{label}</div>
       <div className="space-y-1">
         {payload.map((entry) => {
           const key = entry.name || "";
@@ -74,14 +74,14 @@ const ClinicalChartTooltip: React.FC<CustomTooltipProps> = ({ active, label, pay
               : String(entry.value ?? "-");
           return (
             <div key={key} className="flex items-center justify-between gap-4">
-              <span className="inline-flex items-center gap-1.5 text-[#57544F]">
+              <span className="inline-flex items-center gap-1.5 text-[#475569]">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: entry.color || "#1A1918" }}
+                  style={{ backgroundColor: entry.color || "#0F172A" }}
                 />
                 <span>{key}</span>
               </span>
-              <span className="font-mono font-medium text-[#1A1918] tabular-nums">
+              <span className="font-mono font-medium text-[#0F172A] tabular-nums">
                 {formatted}
                 {unit ? ` ${unit}` : ""}
               </span>
@@ -228,15 +228,15 @@ export const VitalsDashboard: React.FC<Props> = ({
   };
 
   return (
-    <div className="clinical-scroll h-full overflow-y-auto bg-[#F9F8F4] p-6 lg:p-8">
+    <div className="clinical-scroll h-full overflow-y-auto bg-[#F8FAFC] p-6 lg:p-8">
       <div className="mx-auto max-w-[1440px] space-y-6">
         {/* Quiet Editorial Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-semibold text-[#1A1918]">
+            <h2 className="font-display text-2xl font-semibold text-[#0F172A]">
               {userRole === "PATIENT" ? "居家体征监测" : `${patient.name} · 体征随访曲线`}
             </h2>
-            <p className="mt-1 text-sm text-[#57544F]">
+            <p className="mt-1 text-sm text-[#475569]">
               {userRole === "PATIENT"
                 ? `近 ${windowDays} 天血压、空腹血糖、夜间睡眠与静息心率总览`
                 : `近 ${windowDays} 天慢病核心体征趋势，支持随访代录与报告归档`}
@@ -245,7 +245,7 @@ export const VitalsDashboard: React.FC<Props> = ({
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Quiet Segmented Window Switch */}
-            <div className="inline-flex items-center rounded-lg bg-[#EAE7DF] p-1">
+            <div className="inline-flex items-center rounded-lg bg-[#E2E8F0] p-1">
               {WINDOWS.map((d) => {
                 const active = windowDays === d;
                 return (
@@ -255,8 +255,8 @@ export const VitalsDashboard: React.FC<Props> = ({
                     onClick={() => setWindowDays(d)}
                     className={`h-7 rounded-md px-3 text-xs font-medium transition-colors duration-150 ${
                       active
-                        ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
-                        : "text-[#57544F] hover:text-[#1A1918]"
+                        ? "bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                        : "text-[#475569] hover:text-[#0F172A]"
                     }`}
                   >
                     近 {d} 天
@@ -268,12 +268,12 @@ export const VitalsDashboard: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setShowForm((s) => !s)}
-              className="surface-card inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[#1A1918] transition-colors duration-150 hover:bg-[#F2F0EA]"
+              className="surface-card inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9]"
             >
               {showForm ? (
-                <ChevronUp className="h-4 w-4 text-[#76726B]" strokeWidth={1.5} />
+                <ChevronUp className="h-4 w-4 text-[#64748B]" strokeWidth={1.5} />
               ) : (
-                <Plus className="h-4 w-4 text-[#76726B]" strokeWidth={1.5} />
+                <Plus className="h-4 w-4 text-[#64748B]" strokeWidth={1.5} />
               )}
               <span>{showForm ? "收起录入" : userRole === "PATIENT" ? "记录今日体征" : "代录体征"}</span>
             </button>
@@ -293,9 +293,9 @@ export const VitalsDashboard: React.FC<Props> = ({
         {/* Add Vital Flat Form */}
         {showForm && (
           <form onSubmit={handleSave} className="surface-card animate-fade-rise rounded-xl p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(26,25,24,0.08)] pb-3">
-              <h3 className="text-sm font-semibold text-[#1A1918]">录入今日监测数值</h3>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-[#57544F]">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(15,23,42,0.08)] pb-3">
+              <h3 className="text-sm font-semibold text-[#0F172A]">录入今日监测数值</h3>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className={`h-1.5 w-1.5 rounded-full ${previewBp.dotCls}`} />
                   血压：{previewBp.label}
@@ -316,7 +316,7 @@ export const VitalsDashboard: React.FC<Props> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-              <label className="flex flex-col justify-end text-xs font-medium text-[#57544F]">
+              <label className="flex flex-col justify-end text-xs font-medium text-[#475569]">
                 收缩压 (mmHg)
                 <input
                   value={sbp}
@@ -324,10 +324,10 @@ export const VitalsDashboard: React.FC<Props> = ({
                   type="number"
                   step="0.5"
                   required
-                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 font-mono text-sm text-[#1A1918] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 font-mono text-sm text-[#0F172A] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
                 />
               </label>
-              <label className="flex flex-col justify-end text-xs font-medium text-[#57544F]">
+              <label className="flex flex-col justify-end text-xs font-medium text-[#475569]">
                 舒张压 (mmHg)
                 <input
                   value={dbp}
@@ -335,10 +335,10 @@ export const VitalsDashboard: React.FC<Props> = ({
                   type="number"
                   step="0.5"
                   required
-                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 font-mono text-sm text-[#1A1918] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 font-mono text-sm text-[#0F172A] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
                 />
               </label>
-              <label className="flex flex-col justify-end text-xs font-medium text-[#57544F]">
+              <label className="flex flex-col justify-end text-xs font-medium text-[#475569]">
                 空腹血糖 (mmol/L)
                 <input
                   value={glu}
@@ -346,20 +346,20 @@ export const VitalsDashboard: React.FC<Props> = ({
                   type="number"
                   step="0.1"
                   required
-                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 font-mono text-sm text-[#1A1918] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 font-mono text-sm text-[#0F172A] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
                 />
               </label>
-              <label className="flex flex-col justify-end text-xs font-medium text-[#57544F]">
+              <label className="flex flex-col justify-end text-xs font-medium text-[#475569]">
                 静息心率 (次/分)
                 <input
                   value={hr}
                   onChange={(e) => setHr(e.target.value)}
                   type="number"
                   required
-                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 font-mono text-sm text-[#1A1918] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 font-mono text-sm text-[#0F172A] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
                 />
               </label>
-              <label className="flex flex-col justify-end text-xs font-medium text-[#57544F]">
+              <label className="flex flex-col justify-end text-xs font-medium text-[#475569]">
                 夜间睡眠 (小时)
                 <input
                   value={sleep}
@@ -367,7 +367,7 @@ export const VitalsDashboard: React.FC<Props> = ({
                   type="number"
                   step="0.1"
                   required
-                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 font-mono text-sm text-[#1A1918] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                  className={`mt-1 h-10 w-full rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 font-mono text-sm text-[#0F172A] tabular-nums outline-none transition-colors duration-150 focus:bg-[#FFFFFF] ${theme.focusInput}`}
                 />
               </label>
             </div>
@@ -377,7 +377,7 @@ export const VitalsDashboard: React.FC<Props> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="测量状态备注（如晨起服药前）"
-                className={`h-10 flex-1 rounded-lg border border-[rgba(26,25,24,0.14)] bg-[#F9F8F4] px-3 text-sm text-[#1A1918] outline-none transition-colors duration-150 placeholder:text-[#76726B] focus:bg-[#FFFFFF] ${theme.focusInput}`}
+                className={`h-10 flex-1 rounded-lg border border-[rgba(15,23,42,0.14)] bg-[#F8FAFC] px-3 text-sm text-[#0F172A] outline-none transition-colors duration-150 placeholder:text-[#64748B] focus:bg-[#FFFFFF] ${theme.focusInput}`}
               />
               <button
                 type="submit"
@@ -394,64 +394,64 @@ export const VitalsDashboard: React.FC<Props> = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="surface-card flex flex-col justify-between rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#76726B]">近 {windowDays} 天平均血压</span>
+              <span className="text-xs font-medium text-[#64748B]">近 {windowDays} 天平均血压</span>
               <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${bpStatus.cls}`}>
                 {bpStatus.label}
               </span>
             </div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#0F172A] tabular-nums">
               {formatBpPair(stats.avgSbp, stats.avgDbp)}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">mmHg</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#64748B]">mmHg</span>
             </div>
-            <p className="mt-3 font-mono text-xs text-[#57544F] tabular-nums">
+            <p className="mt-3 font-mono text-xs text-[#475569] tabular-nums">
               超标 {stats.bpHighCount}/{visibleVitals.length} 次 · 目标 &lt; 140/90
             </p>
           </div>
 
           <div className="surface-card flex flex-col justify-between rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#76726B]">平均空腹血糖</span>
+              <span className="text-xs font-medium text-[#64748B]">平均空腹血糖</span>
               <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${gluStatus.cls}`}>
                 {gluStatus.label}
               </span>
             </div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#0F172A] tabular-nums">
               {formatGlucose(stats.avgGlu)}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">mmol/L</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#64748B]">mmol/L</span>
             </div>
-            <p className="mt-3 font-mono text-xs text-[#57544F] tabular-nums">
+            <p className="mt-3 font-mono text-xs text-[#475569] tabular-nums">
               达标率 {stats.gluInRangePct}% · 目标 4.4–7.0
             </p>
           </div>
 
           <div className="surface-card flex flex-col justify-between rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#76726B]">平均夜间睡眠</span>
+              <span className="text-xs font-medium text-[#64748B]">平均夜间睡眠</span>
               <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${sleepStatus.cls}`}>
                 {sleepStatus.label}
               </span>
             </div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#0F172A] tabular-nums">
               {formatSleepHours(stats.avgSleep)}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">小时</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#64748B]">小时</span>
             </div>
-            <p className="mt-3 font-mono text-xs text-[#57544F] tabular-nums">
+            <p className="mt-3 font-mono text-xs text-[#475569] tabular-nums">
               较 7.0 h 基准 {sleepDeltaText} · 不足 {stats.sleepLowCount} 晚
             </p>
           </div>
 
           <div className="surface-card flex flex-col justify-between rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#76726B]">平均静息心率</span>
+              <span className="text-xs font-medium text-[#64748B]">平均静息心率</span>
               <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${hrStatus.cls}`}>
                 {hrStatus.label}
               </span>
             </div>
-            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#1A1918] tabular-nums">
+            <div className="mt-3 font-mono text-3xl font-medium leading-none text-[#0F172A] tabular-nums">
               {formatHeartRate(stats.avgHr)}
-              <span className="ml-1.5 font-sans text-xs font-normal text-[#76726B]">次/分</span>
+              <span className="ml-1.5 font-sans text-xs font-normal text-[#64748B]">次/分</span>
             </div>
-            <p className="mt-3 font-mono text-xs text-[#57544F] tabular-nums">
+            <p className="mt-3 font-mono text-xs text-[#475569] tabular-nums">
               {Number.isFinite(stats.minHr)
                 ? `区间 ${Math.round(stats.minHr)}–${Math.round(stats.maxHr)} · 参考 60–100`
                 : "临床参考 60–100 次/分"}
@@ -465,14 +465,14 @@ export const VitalsDashboard: React.FC<Props> = ({
           <div className="surface-card rounded-xl p-6 xl:col-span-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-baseline gap-3">
-                <h3 className="text-base font-semibold text-[#1A1918]">血压临床监测趋势</h3>
+                <h3 className="text-base font-semibold text-[#0F172A]">血压临床监测趋势</h3>
                 {latest && (
-                  <span className="font-mono text-xs text-[#76726B] tabular-nums">
+                  <span className="font-mono text-xs text-[#64748B] tabular-nums">
                     最近 {formatBpPair(latest.systolic_bp, latest.diastolic_bp)} mmHg
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-4 text-xs text-[#57544F]">
+              <div className="flex items-center gap-4 text-xs text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     className="h-0.5 w-3 rounded-full"
@@ -490,16 +490,16 @@ export const VitalsDashboard: React.FC<Props> = ({
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 12, right: 40, left: -12, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,25,24,0.07)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.07)" vertical={false} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontSize: 12, fill: "#76726B", fontFamily: "IBM Plex Mono, monospace" }}
+                    tick={{ fontSize: 12, fill: "#64748B", fontFamily: "IBM Plex Mono, monospace" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     domain={[60, 175]}
-                    tick={{ fontSize: 12, fill: "#76726B", fontFamily: "IBM Plex Mono, monospace" }}
+                    tick={{ fontSize: 12, fill: "#64748B", fontFamily: "IBM Plex Mono, monospace" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -561,17 +561,17 @@ export const VitalsDashboard: React.FC<Props> = ({
           <div className="surface-card flex flex-col justify-between rounded-xl p-6 xl:col-span-4">
             <div>
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[#1A1918]">
+                <h3 className="text-base font-semibold text-[#0F172A]">
                   {secondaryMetric === "glucose" ? "空腹血糖波动" : "夜间睡眠时长"}
                 </h3>
-                <div className="inline-flex rounded-lg bg-[#EAE7DF] p-1">
+                <div className="inline-flex rounded-lg bg-[#E2E8F0] p-1">
                   <button
                     type="button"
                     onClick={() => setSecondaryMetric("glucose")}
                     className={`h-6 rounded-md px-2 text-xs font-medium transition-colors duration-150 ${
                       secondaryMetric === "glucose"
-                        ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
-                        : "text-[#57544F] hover:text-[#1A1918]"
+                        ? "bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                        : "text-[#475569] hover:text-[#0F172A]"
                     }`}
                   >
                     血糖
@@ -581,8 +581,8 @@ export const VitalsDashboard: React.FC<Props> = ({
                     onClick={() => setSecondaryMetric("sleep")}
                     className={`h-6 rounded-md px-2 text-xs font-medium transition-colors duration-150 ${
                       secondaryMetric === "sleep"
-                        ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
-                        : "text-[#57544F] hover:text-[#1A1918]"
+                        ? "bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                        : "text-[#475569] hover:text-[#0F172A]"
                     }`}
                   >
                     睡眠
@@ -593,17 +593,17 @@ export const VitalsDashboard: React.FC<Props> = ({
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 10, right: 36, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,25,24,0.07)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.07)" vertical={false} />
                     <XAxis
                       dataKey="date"
                       padding={{ left: 4, right: 8 }}
-                      tick={{ fontSize: 11, fill: "#76726B", fontFamily: "IBM Plex Mono, monospace" }}
+                      tick={{ fontSize: 11, fill: "#64748B", fontFamily: "IBM Plex Mono, monospace" }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
                       domain={secondaryMetric === "glucose" ? [3.5, 9.5] : [4, 10]}
-                      tick={{ fontSize: 11, fill: "#76726B", fontFamily: "IBM Plex Mono, monospace" }}
+                      tick={{ fontSize: 11, fill: "#64748B", fontFamily: "IBM Plex Mono, monospace" }}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -642,10 +642,10 @@ export const VitalsDashboard: React.FC<Props> = ({
             </div>
 
             {/* Structured Numeric Breakdown Table */}
-            <dl className="mt-4 divide-y divide-[rgba(26,25,24,0.08)] border-t border-[rgba(26,25,24,0.08)] text-xs">
+            <dl className="mt-4 divide-y divide-[rgba(15,23,42,0.08)] border-t border-[rgba(15,23,42,0.08)] text-xs">
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-[#76726B]">最近一次记录</dt>
-                <dd className="font-mono font-medium text-[#1A1918] tabular-nums">
+                <dt className="text-[#64748B]">最近一次记录</dt>
+                <dd className="font-mono font-medium text-[#0F172A] tabular-nums">
                   {secondaryMetric === "glucose"
                     ? latest
                       ? `${formatGlucose(latest.fasting_glucose)} mmol/L`
@@ -656,8 +656,8 @@ export const VitalsDashboard: React.FC<Props> = ({
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-[#76726B]">近 {windowDays} 天极值区间</dt>
-                <dd className="font-mono font-medium text-[#1A1918] tabular-nums">
+                <dt className="text-[#64748B]">近 {windowDays} 天极值区间</dt>
+                <dd className="font-mono font-medium text-[#0F172A] tabular-nums">
                   {secondaryMetric === "glucose"
                     ? Number.isFinite(stats.minGlu)
                       ? `${formatGlucose(stats.minGlu)} – ${formatGlucose(stats.maxGlu)}`
@@ -668,10 +668,10 @@ export const VitalsDashboard: React.FC<Props> = ({
                 </dd>
               </div>
               <div className="flex items-center justify-between pt-2.5">
-                <dt className="text-[#76726B]">
+                <dt className="text-[#64748B]">
                   {secondaryMetric === "glucose" ? "临床参考范围" : "睡眠不足 (< 6h)"}
                 </dt>
-                <dd className="font-mono font-medium text-[#57544F] tabular-nums">
+                <dd className="font-mono font-medium text-[#475569] tabular-nums">
                   {secondaryMetric === "glucose"
                     ? "4.40 – 7.00 mmol/L"
                     : `${stats.sleepLowCount} / ${visibleVitals.length} 晚`}

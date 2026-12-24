@@ -202,7 +202,7 @@ export function evaluateBpStatus(sbp: number, dbp: number): StatusBadgeInfo {
   if (!Number.isFinite(sbp) || !Number.isFinite(dbp)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
+      cls: "bg-[#F1F5F9] text-[#64748B] border border-[rgba(15,23,42,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -231,7 +231,7 @@ export function evaluateGlucoseStatus(glu: number): StatusBadgeInfo {
   if (!Number.isFinite(glu)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
+      cls: "bg-[#F1F5F9] text-[#64748B] border border-[rgba(15,23,42,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -260,7 +260,7 @@ export function evaluateSleepStatus(hours: number): StatusBadgeInfo {
   if (!Number.isFinite(hours)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
+      cls: "bg-[#F1F5F9] text-[#64748B] border border-[rgba(15,23,42,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }
@@ -289,7 +289,7 @@ export function evaluateHeartRateStatus(bpm: number): StatusBadgeInfo {
   if (!Number.isFinite(bpm)) {
     return {
       label: "暂无数据",
-      cls: "bg-[#F2F0EA] text-[#76726B] border border-[rgba(26,25,24,0.08)]",
+      cls: "bg-[#F1F5F9] text-[#64748B] border border-[rgba(15,23,42,0.08)]",
       dotCls: "bg-[#9CA3AF]",
     };
   }

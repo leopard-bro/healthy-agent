@@ -1,25 +1,25 @@
 ---
-version: "1.0"
-name: "openCHA-CN Clinical Paper Design System"
-description: "Warm clinical-parchment editorial design system for openCHA-CN — harmonizing Claude's warm reading calm, Apple's coherent vital-sign precision, Notion's structured clinical workbench, and Vercel's shadow-as-border governance discipline."
+version: "1.1"
+name: "openCHA-CN Crisp Clinical White Design System"
+description: "Crisp modern medical-white design system for openCHA-CN — harmonizing Apple Health's vital-sign clarity, Linear's cool-slate neutral precision, Notion's structured clinical workbench, and Vercel's shadow-as-border governance discipline."
 inspiration:
   - "VoltAgent/awesome-design-md (Google Stitch 9-section schema)"
-  - "Claude / Anthropic (Warm Parchment, Display Serif + Sans pairing, 740px unboxed reading flow)"
-  - "Apple (Coherent vital quartet, inline chart threshold labels, restrained tabular hierarchy)"
+  - "Apple Health (Crisp clinical white canvas, coherent vital quartet, inline chart threshold labels)"
+  - "Linear (Cool Slate neutral hierarchy, modern geometric sans typography, zero visual clutter)"
   - "Notion (Whisper layered elevation, dual-view clinical triage table, document property sheet)"
   - "Vercel (shadow-as-border sub-pixel rings, unified monochrome metric ribbon, strict token discipline)"
 
 colors:
-  canvas: "#F9F8F4"
-  sidebar: "#F2F0EA"
+  canvas: "#F8FAFC"
+  sidebar: "#F1F5F9"
   surface: "#FFFFFF"
-  subtle: "#EAE7DF"
-  hover: "#E3DFD5"
-  ink-primary: "#1A1918"
-  ink-secondary: "#57544F"
-  ink-muted: "#76726B"
-  border-hairline: "rgba(26, 25, 24, 0.08)"
-  border-strong: "rgba(26, 25, 24, 0.16)"
+  subtle: "#E2E8F0"
+  hover: "#CBD5E1"
+  ink-primary: "#0F172A"
+  ink-secondary: "#475569"
+  ink-muted: "#64748B"
+  border-hairline: "rgba(15, 23, 42, 0.08)"
+  border-strong: "rgba(15, 23, 42, 0.16)"
   semantic-positive: "#15803D"
   semantic-positive-bg: "#F0FDF4"
   semantic-warning: "#B45309"
@@ -51,7 +51,7 @@ roles:
     persona: "Monochromatic observability, MCP governance & audit console"
 
 typography:
-  display: '"Noto Serif SC", "Songti SC", "STSong", Georgia, serif'
+  display: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
   sans: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
   mono: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
   scale:
@@ -80,9 +80,9 @@ radii:
   pill: "999px"
 
 elevation:
-  flat: "none (parchment canvas, sidebar rail, top bar)"
-  hairline-ring: "0 0 0 1px rgba(26, 25, 24, 0.08), 0 1px 2px rgba(26, 25, 24, 0.03)"
-  whisper: "0 0 0 1px rgba(26, 25, 24, 0.08), 0 4px 12px rgba(26, 25, 24, 0.05), 0 12px 32px rgba(26, 25, 24, 0.06)"
+  flat: "none (crisp clinical white canvas, cool-slate sidebar rail, top bar)"
+  hairline-ring: "0 0 0 1px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.03)"
+  whisper: "0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.06)"
 
 motion:
   curve: "cubic-bezier(0.22, 1, 0.36, 1)"
@@ -104,27 +104,27 @@ components:
 
 **openCHA-CN** serves three distinct healthcare audiences — home chronic-care patients, follow-up clinicians, and platform governance administrators — inside one calm, verifiable clinical workspace.
 
-- **Aesthetic Direction**: **Warm Clinical Parchment & Editorial Precision**. The canvas (`#F9F8F4`) carries the warmth of matte paper under morning sunlight, directly echoing the sunlit limestone still-life hero on the login screen (`src/assets/login-hero.jpg`).
-- **Emotional Tone**: Calm, authoritative, verifiable, and unhurried. Medical AI must never look like a flashy consumer chatbot or a neon cyberpunk dashboard; every pixel exists to lower patient anxiety and sharpen clinical scanning speed.
-- **Unified Core, Surgical Differentiation**: All three roles share the exact same warm parchment paper system, typography stack, elevation physics, and spacing rhythm. Role identity is expressed solely through a root `data-role` attribute (`patient` / `clinician` / `admin`) driving CSS custom properties (`--accent`, `--accent-hover`, `--accent-soft`, `--accent-border`).
+- **Aesthetic Direction**: **Crisp Clinical White & Modern Medical Precision**. The cool-white canvas (`#F8FAFC`) and recessed cool-slate sidebar (`#F1F5F9`) create an uncluttered Apple Health / Linear clinical atmosphere with pure `#FFFFFF` floating sheets and crisp dark-slate ink (`#0F172A`).
+- **Emotional Tone**: Clean, modern, authoritative, verifiable, and unhurried. Medical AI must never look like a flashy consumer chatbot or a neon cyberpunk dashboard; every pixel exists to lower patient anxiety and sharpen clinical scanning speed.
+- **Unified Core, Surgical Differentiation**: All three roles share the exact same crisp clinical white system, modern sans + mono typography stack, elevation physics, and spacing rhythm. Role identity is expressed solely through a root `data-role` attribute (`patient` / `clinician` / `admin`) driving CSS custom properties (`--accent`, `--accent-hover`, `--accent-soft`, `--accent-border`).
 
 ---
 
 ## 2. Color Palette & Role-Semantic Tokens
 
-### 2.1 Warm Neutral Paper Ramp
+### 2.1 Crisp Clinical White Neutral Ramp (Slate Scale)
 | Token | Hex / Value | Functional Role |
 | :--- | :--- | :--- |
-| `--bg-page` | `#F9F8F4` | Primary warm parchment canvas & top bar |
-| `--bg-sidebar` | `#F2F0EA` | Recessed left navigation rail & report archive rail |
-| `--bg-card` | `#FFFFFF` | Primary crisp white clinical sheet / input / active segment |
-| `--bg-raised` | `#EAE7DF` | Segmented control track, user chat message bubble, skeleton block |
-| `--bg-hover` | `#E3DFD5` | Subtle hover surface on stone controls |
-| `--text-primary` | `#1A1918` | Warm charcoal ink for headings, body text, and primary numbers |
-| `--text-secondary` | `#57544F` | Supporting copy, table headers, secondary metadata |
-| `--text-muted` | `#76726B` | Placeholders, units, subtle labels (maintains >= 4.5:1 on white) |
-| `--border-hairline` | `rgba(26, 25, 24, 0.08)` | Hairline dividers and `shadow-as-border` outer edge |
-| `--border-strong` | `rgba(26, 25, 24, 0.16)` | Interactive control focus/hover boundary |
+| `--bg-page` | `#F8FAFC` | Primary crisp clinical white canvas & top bar |
+| `--bg-sidebar` | `#F1F5F9` | Recessed left navigation rail & report archive rail |
+| `--bg-card` | `#FFFFFF` | Primary pure white clinical sheet / input / active segment |
+| `--bg-raised` | `#E2E8F0` | Segmented control track, user chat message bubble, skeleton block |
+| `--bg-hover` | `#CBD5E1` | Subtle hover surface on slate controls |
+| `--text-primary` | `#0F172A` | Deep slate ink for headings, body text, and primary numbers |
+| `--text-secondary` | `#475569` | Supporting copy, table headers, secondary metadata |
+| `--text-muted` | `#64748B` | Placeholders, units, subtle labels (maintains >= 4.5:1 on white) |
+| `--border-hairline` | `rgba(15, 23, 42, 0.08)` | Hairline dividers and `shadow-as-border` outer edge |
+| `--border-strong` | `rgba(15, 23, 42, 0.16)` | Interactive control focus/hover boundary |
 
 ### 2.2 Role Accent Tokens (`[data-role="..."]`)
 | Role | `--accent` | `--accent-hover` | Usage Scope |
@@ -146,9 +146,8 @@ components:
 
 All fonts are **100% offline-bundled via `@fontsource/*`** (zero external CDN requests, deterministic rendering inside private hospital/campus intranets):
 
-1. **Display Serif (`.font-display`)** — `Noto Serif SC` (`500`, `600`)
-   - Reserved exclusively for **editorial anchor moments**: Login 2-line hero headline, Login form title, Chat welcome title, Page top titles (`h2`), Report document cover title, and Markdown `h1`/`h2`.
-   - Never use serif for body paragraphs, tables, buttons, badges, or form labels.
+1. **Modern Display Sans (`.font-display`)** — `Noto Sans SC` (`600`, tight `-0.025em` tracking)
+   - Used for anchor moments: Login 2-line hero headline, Login form title, Chat welcome title, Page top titles (`h2`), Report document cover title, and Markdown `h1`/`h2`.
 2. **UI & Editorial Sans (`body`)** — `Noto Sans SC` (`400`, `500`, `600`)
    - All navigation, controls, forms, clinical prose (`15px / leading-[1.75]` in Chat & Reports; `14px / leading-6` in UI cards), and descriptions.
    - `em { font-style: normal; }` — **Zero synthetic CJK oblique italics**.
@@ -169,14 +168,14 @@ All fonts are **100% offline-bundled via `@fontsource/*`** (zero external CDN re
 - **Floating Panels (`.surface-panel`)**: Drawers (`TraceInspector`), custom chart tooltips, scroll-to-bottom pills, and toasts use Notion's layered `Whisper` elevation.
 - **Primary & Secondary Buttons**:
   - Primary: Solid `var(--accent)` background, `#FFFFFF` text, `h-9` (or `h-11` on login), `rounded-lg`, `active:scale-[0.98]`.
-  - Secondary: White surface with hairline ring, dark ink text, hover `#F2F0EA`.
-- **Segmented Controls**: Recessed `#EAE7DF` track (`p-1 rounded-lg`) with floating `#FFFFFF` active thumb (`shadow-[0_1px_2px_rgba(26,25,24,0.08)]`).
+  - Secondary: White surface with hairline ring, dark ink text, hover `#F1F5F9`.
+- **Segmented Controls**: Recessed `#E2E8F0` track (`p-1 rounded-lg`) with floating `#FFFFFF` active thumb (`shadow-[0_1px_2px_rgba(15,23,42,0.08)]`).
 - **Editorial Chat Flow (`ChatWorkspace`)**:
   - Centered `max-w-[740px]` column.
-  - **User Turn**: Right-aligned warm stone pill (`#EAE7DF` bg, `#1A1918` ink) — never a heavy solid accent block competing with clinical text.
-  - **Assistant Turn**: Unboxed paper-native editorial document directly on the `#F9F8F4` canvas, led by a compact `BrandMark + 循证健康建议` header, collapsible step pills, `15px / 1.75` Markdown body, and a hairline-separated footer for verification badge, copy, and trace drawer trigger.
-  - **Floating Composer**: Sticky bottom `740px` white card with `Whisper` shadow, warm focus ring, `<kbd>` shortcut hints, and role-accent send button.
-- **Collapsible Conversation History Panel (`SessionHistoryPanel`)**: Collapsed by default (`historyOpen = false`) behind a quiet context-bar trigger pill (`历史记录` + count + amber HITL dot). Expands as a `268px` `#F5F3EC` docked rail (`>= xl`) or left-edge `Whisper` slide-over drawer (`< xl` / when `TraceInspector` is open). Features automatic date grouping (`今天 / 昨天 / 近 7 天 / 更早`), instant search, conditional HITL pending filter, role-accent active bar, inline rename, and inline two-step safe delete (never browser `<select>` or `window.confirm`).
+  - **User Turn**: Right-aligned cool-slate pill (`#E2E8F0` bg, `#0F172A` ink) — never a heavy solid accent block competing with clinical text.
+  - **Assistant Turn**: Unboxed clean editorial document directly on the `#F8FAFC` canvas, led by a compact `BrandMark + 循证健康建议` header, collapsible step pills, `15px / 1.75` Markdown body, and a hairline-separated footer for verification badge, copy, and trace drawer trigger.
+  - **Floating Composer**: Sticky bottom `740px` white card with `Whisper` shadow, crisp focus ring, `<kbd>` shortcut hints, and role-accent send button.
+- **Collapsible Conversation History Panel (`SessionHistoryPanel`)**: Collapsed by default (`historyOpen = false`) behind a quiet context-bar trigger pill (`历史记录` + count + amber HITL dot). Expands as a `268px` `#F1F5F9` docked rail (`>= xl`) or left-edge `Whisper` slide-over drawer (`< xl` / when `TraceInspector` is open). Features automatic date grouping (`今天 / 昨天 / 近 7 天 / 更早`), instant search, conditional HITL pending filter, role-accent active bar, inline rename, and inline two-step safe delete (never browser `<select>` or `window.confirm`).
 - **Signature Detail — Clinical Evidence Tick (`.evidence-tick`)**: Inline monospace clickable button `[G-HTN-01]` using `var(--accent)` text and `var(--accent-border)` outline; clicking immediately opens the trace drawer to inspect guideline provenance.
 - **Unified Metric Ribbon (Admin `ObservabilityDashboard`)**: Single `.surface-card` container split into 4 equal columns by crisp `1px` inner hairline dividers (Vercel governance discipline).
 - **Clinical Document Properties Header (`ReportModal`)**: Notion-style structured metadata rows (`患者档案 / 评估周期 / 风险分层 / 循证引用`) paired with a flat solid-stroke `ScoreRing` and printable sheet button.
@@ -188,7 +187,7 @@ All fonts are **100% offline-bundled via `@fontsource/*`** (zero external CDN re
 - **Reading Measure**: Long-form AI consultation replies and clinical evaluation reports cap at **`max-w-[740px]`** (~38–42 CJK characters per line) to prevent horizontal eye fatigue.
 - **Data Workbench Ceiling**: Multi-column dashboards (`VitalsDashboard`, `PatientCohortOverview`, `ObservabilityDashboard`, `PluginManager`) cap at **`max-w-[1440px]`** with generous outer padding (`p-6 lg:p-8`).
 - **Asymmetric 8:4 Data Grids**: Pair one primary focal visualization (`xl:col-span-8`, e.g., BP clinical curve or Tool call bar chart) with a narrow structured breakdown panel (`xl:col-span-4`, e.g., independent-axis Glucose/Sleep breakdown or ranked intent list).
-- **Navigation Shell**: Quiet `56px` top bar flush with `#F9F8F4` canvas + `256px` (`64px` collapsed) recessed `#F2F0EA` left sidebar.
+- **Navigation Shell**: Quiet `56px` top bar flush with `#F8FAFC` canvas + `256px` (`64px` collapsed) recessed `#F1F5F9` left sidebar.
 - **Login 58/42 Split**: Full-height unobstructed morning still-life photography (`lg:col-span-7`) paired with an optically centered pure-white auth column (`lg:col-span-5`) with zero peripheral small text.
 
 ---
@@ -197,9 +196,9 @@ All fonts are **100% offline-bundled via `@fontsource/*`** (zero external CDN re
 
 Only **3 surface tiers** exist across the entire application — never stack arbitrary shadows:
 
-1. **Level 0 — Recessed / Canvas**: `#F2F0EA` (sidebar) and `#F9F8F4` (page & top bar). Zero shadow.
-2. **Level 1 — Hairline Paper (`.surface-card`)**: `#FFFFFF` with `0 0 0 1px rgba(26, 25, 24, 0.08), 0 1px 2px rgba(26, 25, 24, 0.03)`.
-3. **Level 2 — Whisper Floating (`.surface-panel`)**: `#FFFFFF` with `0 0 0 1px rgba(26, 25, 24, 0.08), 0 4px 12px rgba(26, 25, 24, 0.05), 0 12px 32px rgba(26, 25, 24, 0.06)`. Used exclusively for slide-out drawers, custom chart tooltips, floating chat composer, and toasts.
+1. **Level 0 — Recessed / Canvas**: `#F1F5F9` (sidebar) and `#F8FAFC` (page & top bar). Zero shadow.
+2. **Level 1 — Hairline Card (`.surface-card`)**: `#FFFFFF` with `0 0 0 1px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.03)`.
+3. **Level 2 — Whisper Floating (`.surface-panel`)**: `#FFFFFF` with `0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.06)`. Used exclusively for slide-out drawers, custom chart tooltips, floating chat composer, and toasts.
 
 ---
 
@@ -219,7 +218,7 @@ Only **3 surface tiers** exist across the entire application — never stack arb
 
 ### Do
 - Use `var(--accent)` / `var(--accent-soft)` / `var(--accent-border)` for any role-tinted accent inside shared components.
-- Use `.font-display` (`Noto Serif SC`) strictly for display/page/document titles and `.font-mono tabular-nums` for every clinical number.
+- Use `.font-display` (`Noto Sans SC`, tight tracking) for display/page/document titles and `.font-mono tabular-nums` for every clinical number.
 - Keep chart threshold lines (`140`, `90`, `7.0`) directly labeled inside the plot and render custom `.surface-panel` tooltips.
 - Animate only `opacity` and `transform` with `cubic-bezier(0.22, 1, 0.36, 1)` (`150ms`–`280ms`).
 
@@ -237,4 +236,4 @@ Only **3 surface tiers** exist across the entire application — never stack arb
 
 When asking an AI coding agent to add or refine any page in `opencha-project/frontend`, attach this instruction:
 
-> Follow `@frontend/DESIGN.md` strictly as the single source of truth. Use the Warm Clinical Parchment tokens (`#F9F8F4` canvas, `#F2F0EA` sidebar, `#FFFFFF` cards with `.surface-card` shadow-as-border, `.surface-panel` Whisper floating layers), `.font-display` (`Noto Serif SC`) for page/document headings only, `Noto Sans SC` for UI/prose (`15px / 1.75` for reading columns capped at `740px`), and `IBM Plex Mono tabular-nums` for all clinical metrics. Never hardcode `#0F766E` in shared components — consume `var(--accent)` via `data-role`. Pass the Section 8 zero-tolerance anti-slop audit and `npm run build` before finishing.
+> Follow `@frontend/DESIGN.md` strictly as the single source of truth. Use the Crisp Clinical White tokens (`#F8FAFC` canvas, `#F1F5F9` sidebar, `#FFFFFF` cards with `.surface-card` shadow-as-border, `.surface-panel` Whisper floating layers, `#0F172A` primary ink), `.font-display` (`Noto Sans SC`, `-0.025em`) for page/document headings, `Noto Sans SC` for UI/prose (`15px / 1.75` for reading columns capped at `740px`), and `IBM Plex Mono tabular-nums` for all clinical metrics. Never hardcode `#0F766E` in shared components — consume `var(--accent)` via `data-role`. Pass the Section 8 zero-tolerance anti-slop audit and `npm run build` before finishing.

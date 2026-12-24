@@ -635,35 +635,35 @@ export default function App() {
       >
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-        {/* Left 58% Full-Height Editorial Still-Life Visual Stage (Unobstructed) */}
-        <section className="relative hidden overflow-hidden bg-[#E7E4DC] lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:p-8 xl:p-12">
+        {/* Left 58% Full-Height Still-Life Visual Stage (Unobstructed) */}
+        <section className="relative hidden overflow-hidden bg-[#EFF3F8] lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:p-8 xl:p-12">
           <img
             src={loginHeroImg}
-            alt="清晨阳光下浅色石材桌面上的居家血压监测仪、浅亚麻临床手记与清水"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_74%]"
+            alt="清晨自然光下石材桌面上的居家血压监测仪、临床手记与清水"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_74%] saturate-[0.82] brightness-[1.03]"
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-72"
             style={{
               background:
-                "linear-gradient(to bottom, rgba(235, 232, 224, 0.72) 0%, rgba(235, 232, 224, 0.2) 60%, rgba(235, 232, 224, 0) 100%)",
+                "linear-gradient(to bottom, rgba(248, 250, 252, 0.78) 0%, rgba(248, 250, 252, 0.28) 62%, rgba(248, 250, 252, 0) 100%)",
             }}
           />
 
-          {/* Top-Left Brand + Editorial Serif Copy Resting on Calm Sunlit Plaster Wall */}
-          <div className="animate-fade-rise relative z-10">
+          {/* Top-Left Brand + Modern Sans Copy */}
+          <div className="relative z-10">
             <div className="flex h-7 items-center gap-2.5">
               <BrandMark color={previewProfile.theme.accentHex} size={26} />
-              <span className="text-base font-semibold text-[#1A1918]">openCHA-CN</span>
+              <span className="text-base font-semibold text-[#0F172A]">openCHA-CN</span>
             </div>
 
             <div className="mt-10 max-w-xl">
-              <h1 className="font-display text-3xl font-semibold leading-snug text-[#1A1918] xl:text-4xl">
+              <h1 className="font-display text-3xl font-semibold leading-snug text-[#0F172A] xl:text-4xl">
                 <span className="block">{LOGIN_HEADLINE[previewProfile.role][0]}</span>
                 <span className="block">{LOGIN_HEADLINE[previewProfile.role][1]}</span>
               </h1>
-              <p className="mt-4 text-base leading-7 text-[#43403B]">
+              <p className="mt-4 text-base leading-7 text-[#334155]">
                 {LOGIN_SUBTITLE[previewProfile.role]}
               </p>
             </div>
@@ -671,9 +671,9 @@ export default function App() {
         </section>
 
         {/* Right 42% Full-Height Pure-White Auth Column (Zero Peripheral Small Text) */}
-        <section className="flex min-h-screen flex-col bg-[#FFFFFF] lg:col-span-5 lg:border-l lg:border-[rgba(26,25,24,0.08)]">
+        <section className="flex min-h-screen flex-col bg-[#FFFFFF] lg:col-span-5 lg:border-l lg:border-[rgba(15,23,42,0.08)]">
           {/* Compact Mobile Still-Life Banner */}
-          <div className="relative h-44 w-full overflow-hidden bg-[#E7E4DC] lg:hidden">
+          <div className="relative h-44 w-full overflow-hidden bg-[#EFF3F8] lg:hidden">
             <img
               src={loginHeroImg}
               alt="清晨阳光下浅色石材桌面上的居家血压监测仪与临床手记"
@@ -685,15 +685,15 @@ export default function App() {
             {/* Mobile-only Brand Header */}
             <div className="mb-8 flex items-center gap-2 lg:hidden">
               <BrandMark color={previewProfile.theme.accentHex} size={24} />
-              <span className="text-base font-semibold text-[#1A1918]">openCHA-CN</span>
+              <span className="text-base font-semibold text-[#0F172A]">openCHA-CN</span>
             </div>
 
             {/* Optically Centered Clean Auth Form */}
             <div className="mx-auto w-full max-w-[400px]">
-              <h2 className="font-display text-2xl font-semibold text-[#1A1918]">登录工作台</h2>
+              <h2 className="font-display text-2xl font-semibold text-[#0F172A]">登录工作台</h2>
 
               {/* Clean 3-Segment Role Switcher */}
-              <div className="mt-6 grid grid-cols-3 gap-1 rounded-lg bg-[#F2F0EA] p-1 shadow-[0_0_0_1px_rgba(26,25,24,0.06)]">
+              <div className="mt-6 grid grid-cols-3 gap-1 rounded-lg bg-[#F1F5F9] p-1 shadow-[0_0_0_1px_rgba(15,23,42,0.06)]">
                 {roleOrder.map((roleKey) => {
                   const rp = ROLE_PROFILES[roleKey];
                   const selected = previewProfile.role === roleKey;
@@ -704,13 +704,13 @@ export default function App() {
                       onClick={() => selectDemoRole(roleKey)}
                       className={`flex h-10 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors duration-150 ${
                         selected
-                          ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_0_0_1px_rgba(26,25,24,0.06),0_1px_2px_rgba(26,25,24,0.06)]"
-                          : "text-[#57544F] hover:text-[#1A1918]"
+                          ? "bg-[#FFFFFF] text-[#0F172A] shadow-[0_0_0_1px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.06)]"
+                          : "text-[#475569] hover:text-[#0F172A]"
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          selected ? rp.theme.roleDot : "bg-[#C2BEB5]"
+                          selected ? rp.theme.roleDot : "bg-[#CBD5E1]"
                         }`}
                       />
                       <span>{rp.roleLabel}</span>
@@ -721,17 +721,17 @@ export default function App() {
 
               <form onSubmit={handleLogin} className="mt-6 space-y-5">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-[#57544F]">账号</label>
+                  <label className="mb-2 block text-sm font-medium text-[#475569]">账号</label>
                   <input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
                     placeholder="输入账号"
-                    className={`h-11 w-full rounded-lg border border-[rgba(26,25,24,0.12)] bg-[#F9F8F4] px-4 text-sm text-[#1A1918] outline-none transition-colors duration-150 placeholder:text-[#76726B] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
+                    className={`h-11 w-full rounded-lg border border-[rgba(15,23,42,0.12)] bg-[#F8FAFC] px-4 text-sm text-[#0F172A] outline-none transition-colors duration-150 placeholder:text-[#64748B] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-[#57544F]">密码</label>
+                  <label className="mb-2 block text-sm font-medium text-[#475569]">密码</label>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
@@ -739,12 +739,12 @@ export default function App() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       placeholder="输入密码"
-                      className={`h-11 w-full rounded-lg border border-[rgba(26,25,24,0.12)] bg-[#F9F8F4] pl-4 pr-11 text-sm text-[#1A1918] outline-none transition-colors duration-150 placeholder:text-[#76726B] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
+                      className={`h-11 w-full rounded-lg border border-[rgba(15,23,42,0.12)] bg-[#F8FAFC] pl-4 pr-11 text-sm text-[#0F172A] outline-none transition-colors duration-150 placeholder:text-[#64748B] focus:bg-[#FFFFFF] ${previewProfile.theme.focusInput}`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#76726B] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                      className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#64748B] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                       aria-label={showPassword ? "隐藏密码" : "显示密码"}
                       title={showPassword ? "隐藏密码" : "显示密码"}
                     >
@@ -797,17 +797,17 @@ export default function App() {
   return (
     <div
       data-role={user.role.toLowerCase()}
-      className="flex h-screen flex-col overflow-hidden bg-[#F9F8F4] text-[#1A1918]"
+      className="flex h-screen flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]"
     >
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* Quiet 56px Top Bar (Flush with Warm Parchment Canvas) */}
-      <header className="no-print flex h-14 shrink-0 items-center justify-between border-b border-[rgba(26,25,24,0.08)] bg-[#F9F8F4] px-4">
+      <header className="no-print flex h-14 shrink-0 items-center justify-between border-b border-[rgba(15,23,42,0.08)] bg-[#F8FAFC] px-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setSidebarCollapsed((v) => !v)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#76726B] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1918]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]"
             title={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
             aria-label={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
           >
@@ -820,13 +820,13 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             <BrandMark color={theme.accentHex} size={22} />
-            <span className="text-base font-semibold text-[#1A1918]">{profile.brandName}</span>
+            <span className="text-base font-semibold text-[#0F172A]">{profile.brandName}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-4">
           <div
-            className="hidden items-center gap-2 font-mono text-xs text-[#57544F] md:inline-flex"
+            className="hidden items-center gap-2 font-mono text-xs text-[#475569] md:inline-flex"
             title={`当前引擎：${formatEngineLabel(llmMode)} · 临床指南库 ${healthInfo?.middleware.vector_docs ?? 50} 篇`}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
@@ -835,10 +835,10 @@ export default function App() {
             </span>
           </div>
 
-          <span className="hidden h-4 w-px bg-[rgba(26,25,24,0.1)] md:inline-block" aria-hidden="true" />
+          <span className="hidden h-4 w-px bg-[rgba(15,23,42,0.1)] md:inline-block" aria-hidden="true" />
 
           <div className="flex items-center gap-2 text-sm">
-            <span className="font-medium text-[#1A1918]">{userShortName}</span>
+            <span className="font-medium text-[#0F172A]">{userShortName}</span>
             {userShortName !== profile.roleLabel && (
               <span className={`rounded px-2 py-0.5 text-xs font-medium ${theme.roleTag}`}>
                 {profile.roleLabel}
@@ -849,9 +849,9 @@ export default function App() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-[#57544F] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1918]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-[#475569] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F172A]"
           >
-            <LogOut className="h-4 w-4 text-[#76726B]" strokeWidth={1.5} />
+            <LogOut className="h-4 w-4 text-[#64748B]" strokeWidth={1.5} />
             <span>退出</span>
           </button>
         </div>
@@ -861,7 +861,7 @@ export default function App() {
       <div className="print-scroll-reset flex flex-1 overflow-hidden">
         {/* Quiet 256px / 64px Recessed Warm-Stone Sidebar */}
         <aside
-          className={`no-print clinical-scroll flex shrink-0 flex-col overflow-y-auto border-r border-[rgba(26,25,24,0.08)] bg-[#F2F0EA] ${
+          className={`no-print clinical-scroll flex shrink-0 flex-col overflow-y-auto border-r border-[rgba(15,23,42,0.08)] bg-[#F1F5F9] ${
             sidebarCollapsed ? "w-16" : "w-64"
           }`}
         >
@@ -869,10 +869,10 @@ export default function App() {
             {profile.navGroups.map((group, gIdx) => (
               <div
                 key={group.title}
-                className={gIdx > 0 ? "mt-6 border-t border-[rgba(26,25,24,0.08)] pt-6" : ""}
+                className={gIdx > 0 ? "mt-6 border-t border-[rgba(15,23,42,0.08)] pt-6" : ""}
               >
                 {!sidebarCollapsed && (
-                  <div className="mb-2 px-3 text-xs font-medium text-[#76726B]">{group.title}</div>
+                  <div className="mb-2 px-3 text-xs font-medium text-[#64748B]">{group.title}</div>
                 )}
                 <div className="space-y-1">
                   {group.items.map((item) => {
@@ -889,12 +889,12 @@ export default function App() {
                         } ${
                           active
                             ? theme.navActive
-                            : "text-[#57544F] hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                            : "text-[#475569] hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                         }`}
                       >
                         <span className="flex w-5 shrink-0 items-center justify-center">
                           <Icon
-                            className={`h-4 w-4 ${active ? theme.navActiveIcon : "text-[#76726B]"}`}
+                            className={`h-4 w-4 ${active ? theme.navActiveIcon : "text-[#64748B]"}`}
                             strokeWidth={1.5}
                           />
                         </span>
@@ -909,9 +909,9 @@ export default function App() {
 
           {/* Multi-Patient Switcher */}
           {showPatientSwitcher && (
-            <div className={`border-t border-[rgba(26,25,24,0.08)] ${sidebarCollapsed ? "p-2" : "p-4"}`}>
+            <div className={`border-t border-[rgba(15,23,42,0.08)] ${sidebarCollapsed ? "p-2" : "p-4"}`}>
               {!sidebarCollapsed && (
-                <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium text-[#76726B]">
+                <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium text-[#64748B]">
                   <span>{user.role === "ADMIN" ? "沙箱测试档案" : "当前接诊患者"}</span>
                   <span className="font-mono tabular-nums">{patients.length}</span>
                 </div>
@@ -929,7 +929,7 @@ export default function App() {
                         className={`mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium transition-colors duration-150 ${
                           isSel
                             ? theme.selectedCard
-                            : "bg-transparent text-[#57544F] hover:bg-[#EAE7DF]"
+                            : "bg-transparent text-[#475569] hover:bg-[#E2E8F0]"
                         }`}
                       >
                         {p.name.slice(0, 1)}
@@ -944,16 +944,16 @@ export default function App() {
                       className={`w-full rounded-lg p-3 text-left transition-colors duration-150 ${
                         isSel
                           ? theme.selectedCard
-                          : "bg-transparent hover:bg-[#EAE7DF]"
+                          : "bg-transparent hover:bg-[#E2E8F0]"
                       }`}
                     >
-                      <div className="flex items-center justify-between text-sm font-medium text-[#1A1918]">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#0F172A]">
                         <span>{p.name}</span>
-                        <span className="font-mono text-xs font-normal text-[#76726B] tabular-nums">
+                        <span className="font-mono text-xs font-normal text-[#64748B] tabular-nums">
                           {p.gender} · {p.age}岁
                         </span>
                       </div>
-                      <p className="mt-1 truncate text-xs text-[#57544F]">{p.conditions.join("、")}</p>
+                      <p className="mt-1 truncate text-xs text-[#475569]">{p.conditions.join("、")}</p>
                     </button>
                   );
                 })}
@@ -963,32 +963,32 @@ export default function App() {
 
           {/* Admin Ops Sidebar: Flat System Probe Card */}
           {showSystemProbeCard && !sidebarCollapsed && (
-            <div className="mt-auto border-t border-[rgba(26,25,24,0.08)] p-4">
+            <div className="mt-auto border-t border-[rgba(15,23,42,0.08)] p-4">
               <div className="surface-card rounded-xl p-4">
-                <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#1A1918]">
+                <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#0F172A]">
                   <span>平台运行探针</span>
                   <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
                 </div>
                 <dl className="space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#76726B]">推理模型</dt>
-                    <dd className="truncate font-mono text-[#1A1918]">{formatEngineLabel(llmMode)}</dd>
+                    <dt className="text-[#64748B]">推理模型</dt>
+                    <dd className="truncate font-mono text-[#0F172A]">{formatEngineLabel(llmMode)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#76726B]">指南索引</dt>
-                    <dd className="font-mono text-[#1A1918] tabular-nums">
+                    <dt className="text-[#64748B]">指南索引</dt>
+                    <dd className="font-mono text-[#0F172A] tabular-nums">
                       {healthInfo?.middleware.vector_docs ?? 50} 篇
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#76726B]">在线工具</dt>
+                    <dt className="text-[#64748B]">在线工具</dt>
                     <dd className="font-mono text-[#15803D] tabular-nums">
                       {enabledToolsCount}/{tools.length}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#76726B]">存储后端</dt>
-                    <dd className="font-mono text-[#57544F]">
+                    <dt className="text-[#64748B]">存储后端</dt>
+                    <dd className="font-mono text-[#475569]">
                       {healthInfo?.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite"}
                     </dd>
                   </div>
@@ -999,7 +999,7 @@ export default function App() {
 
           {/* Compact Status Dot When Collapsed */}
           {sidebarCollapsed && (
-            <div className="mt-auto flex justify-center border-t border-[rgba(26,25,24,0.08)] p-3">
+            <div className="mt-auto flex justify-center border-t border-[rgba(15,23,42,0.08)] p-3">
               <div
                 className="surface-card flex h-8 w-8 items-center justify-center rounded-lg"
                 title={`服务正常 · ${formatEngineLabel(llmMode)}`}
@@ -1011,40 +1011,40 @@ export default function App() {
 
           {/* Patient & Clinician Sidebar: Quiet EHR Summary & Active Medications */}
           {showPatientCard && activePatient && !sidebarCollapsed && (
-            <div className="mt-auto space-y-3 border-t border-[rgba(26,25,24,0.08)] p-4">
+            <div className="mt-auto space-y-3 border-t border-[rgba(15,23,42,0.08)] p-4">
               <div className="surface-card rounded-xl p-4">
-                <div className="mb-2 text-xs font-medium text-[#1A1918]">
+                <div className="mb-2 text-xs font-medium text-[#0F172A]">
                   {user.role === "PATIENT" ? "个人健康档案" : `${activePatient.name} · 档案摘要`}
                 </div>
                 <dl className="space-y-1.5 text-xs">
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="shrink-0 text-[#76726B]">过敏史</dt>
-                    <dd className="truncate text-right text-[#1A1918]">
+                    <dt className="shrink-0 text-[#64748B]">过敏史</dt>
+                    <dd className="truncate text-right text-[#0F172A]">
                       {activePatient.allergies.join("、") || "无已知过敏"}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="shrink-0 text-[#76726B]">脱敏手机</dt>
-                    <dd className="font-mono text-[#57544F] tabular-nums">{activePatient.masked_phone}</dd>
+                    <dt className="shrink-0 text-[#64748B]">脱敏手机</dt>
+                    <dd className="font-mono text-[#475569] tabular-nums">{activePatient.masked_phone}</dd>
                   </div>
                 </dl>
               </div>
 
               <div className="surface-card rounded-xl p-4">
-                <div className="mb-2 flex items-center justify-between text-xs font-medium text-[#1A1918]">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-[#0F172A]">
                   <span>{capabilities.showDrugClinicalDetails ? "在服药物与禁忌" : "当前在服药物"}</span>
-                  <span className="font-mono text-[#76726B] tabular-nums">
+                  <span className="font-mono text-[#64748B] tabular-nums">
                     {activePatient.medications.length}
                   </span>
                 </div>
                 {activePatient.medications.length === 0 ? (
-                  <p className="text-xs text-[#76726B]">暂无长期处方用药</p>
+                  <p className="text-xs text-[#64748B]">暂无长期处方用药</p>
                 ) : (
-                  <ul className="divide-y divide-[rgba(26,25,24,0.06)]">
+                  <ul className="divide-y divide-[rgba(15,23,42,0.06)]">
                     {activePatient.medications.map((m) => (
                       <li key={m.id} className="py-2 first:pt-0 last:pb-0">
-                        <div className="text-xs font-medium text-[#1A1918]">{m.drug_name}</div>
-                        <div className="mt-0.5 text-xs text-[#76726B]">
+                        <div className="text-xs font-medium text-[#0F172A]">{m.drug_name}</div>
+                        <div className="mt-0.5 text-xs text-[#64748B]">
                           {m.dosage} · {m.frequency}
                         </div>
                         {capabilities.showDrugClinicalDetails && m.contraindications.length > 0 && (
@@ -1132,11 +1132,11 @@ export default function App() {
               {traceDrawerOpen && (
                 <>
                   <div
-                    className="no-print absolute inset-0 z-20 bg-[#1A1918]/15 2xl:hidden"
+                    className="no-print absolute inset-0 z-20 bg-[#0F172A]/15 2xl:hidden"
                     onClick={() => setTraceDrawerOpen(false)}
                     aria-hidden="true"
                   />
-                  <div className="no-print animate-drawer-in surface-panel absolute inset-y-0 right-0 z-30 h-full w-full max-w-[448px] overflow-hidden 2xl:static 2xl:z-auto 2xl:shrink-0 2xl:border-l 2xl:border-[rgba(26,25,24,0.08)] 2xl:shadow-none">
+                  <div className="no-print animate-drawer-in surface-panel absolute inset-y-0 right-0 z-30 h-full w-full max-w-[448px] overflow-hidden 2xl:static 2xl:z-auto 2xl:shrink-0 2xl:border-l 2xl:border-[rgba(15,23,42,0.08)] 2xl:shadow-none">
                     <TraceInspector
                       trace={activeTrace}
                       liveStageLabel={liveStageLabel}

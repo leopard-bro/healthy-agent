@@ -134,19 +134,19 @@ export const SessionHistoryPanel: React.FC<Props> = ({
   return (
     <aside
       aria-label="历史对话记录"
-      className="flex h-full w-full flex-col bg-[#F5F3EC] text-[#1A1918]"
+      className="flex h-full w-full flex-col bg-[#F1F5F9] text-[#0F172A]"
     >
       {/* Top Quiet Editorial Header */}
-      <div className="border-b border-[rgba(26,25,24,0.08)] px-4 pb-3.5 pt-4">
+      <div className="border-b border-[rgba(15,23,42,0.08)] px-4 pb-3.5 pt-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <h3 className="font-display text-sm font-semibold text-[#1A1918]">对话记录</h3>
-            <span className="font-mono text-xs text-[#76726B] tabular-nums">{sessions.length}</span>
+            <h3 className="font-display text-sm font-semibold text-[#0F172A]">对话记录</h3>
+            <span className="font-mono text-xs text-[#64748B] tabular-nums">{sessions.length}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#76726B] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#64748B] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A]"
             title="收起对话记录 (Esc)"
             aria-label="收起对话记录"
           >
@@ -159,7 +159,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
           type="button"
           disabled={disabled}
           onClick={onNewSession}
-          className="surface-card mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#1A1918] transition-[background-color,box-shadow] duration-150 hover:bg-[#FFFFFF] hover:shadow-[0_0_0_1px_rgba(26,25,24,0.16),0_2px_6px_rgba(26,25,24,0.04)] disabled:opacity-50"
+          className="surface-card mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#0F172A] transition-[background-color,box-shadow] duration-150 hover:bg-[#FFFFFF] hover:shadow-[0_0_0_1px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.04)] disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5 role-accent-text" strokeWidth={2} />
           <span>新建健康咨询</span>
@@ -169,20 +169,20 @@ export const SessionHistoryPanel: React.FC<Props> = ({
         {sessions.length > 0 && (
           <div className="relative mt-2.5">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#76726B]"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]"
               strokeWidth={1.5}
             />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索历史对话"
-              className="h-8 w-full rounded-lg border border-[rgba(26,25,24,0.1)] bg-[#F9F8F4] pl-8 pr-7 text-xs text-[#1A1918] outline-none transition-colors duration-150 placeholder:text-[#76726B] focus:border-[rgba(26,25,24,0.24)] focus:bg-[#FFFFFF]"
+              className="h-8 w-full rounded-lg border border-[rgba(15,23,42,0.1)] bg-[#F8FAFC] pl-8 pr-7 text-xs text-[#0F172A] outline-none transition-colors duration-150 placeholder:text-[#64748B] focus:border-[rgba(15,23,42,0.24)] focus:bg-[#FFFFFF]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="absolute right-1.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#76726B] hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                className="absolute right-1.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                 aria-label="清空搜索"
               >
                 <X className="h-3 w-3" strokeWidth={1.5} />
@@ -193,14 +193,14 @@ export const SessionHistoryPanel: React.FC<Props> = ({
 
         {/* Conditional HITL Pending Filter (Only shown when pending confirmations exist) */}
         {interruptedCount > 0 && (
-          <div className="mt-2.5 grid grid-cols-2 rounded-lg bg-[#EAE7DF] p-0.5">
+          <div className="mt-2.5 grid grid-cols-2 rounded-lg bg-[#E2E8F0] p-0.5">
             <button
               type="button"
               onClick={() => setOnlyInterrupted(false)}
               className={`h-6 rounded-md text-[11px] font-medium transition-colors duration-150 ${
                 !onlyInterrupted
-                  ? "bg-[#FFFFFF] text-[#1A1918] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
-                  : "text-[#57544F] hover:text-[#1A1918]"
+                  ? "bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
               全部
@@ -210,8 +210,8 @@ export const SessionHistoryPanel: React.FC<Props> = ({
               onClick={() => setOnlyInterrupted(true)}
               className={`inline-flex h-6 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors duration-150 ${
                 onlyInterrupted
-                  ? "bg-[#FFFFFF] text-[#B45309] shadow-[0_1px_2px_rgba(26,25,24,0.06)]"
-                  : "text-[#57544F] hover:text-[#1A1918]"
+                  ? "bg-[#FFFFFF] text-[#B45309] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
@@ -225,20 +225,20 @@ export const SessionHistoryPanel: React.FC<Props> = ({
       <div className="clinical-scroll flex-1 overflow-y-auto px-2.5 py-2">
         {sessions.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <MessageSquare className="mb-2.5 h-5 w-5 text-[#9A958C]" strokeWidth={1.5} />
-            <p className="text-xs font-medium text-[#57544F]">暂无历史咨询记录</p>
-            <p className="mt-1 text-[11px] leading-5 text-[#76726B]">
+            <MessageSquare className="mb-2.5 h-5 w-5 text-[#94A3B8]" strokeWidth={1.5} />
+            <p className="text-xs font-medium text-[#475569]">暂无历史咨询记录</p>
+            <p className="mt-1 text-[11px] leading-5 text-[#64748B]">
               发起健康咨询后会自动按时间归档，方便随时回溯。
             </p>
           </div>
         ) : grouped.length === 0 ? (
           <div className="px-3 py-10 text-center">
-            <p className="text-xs text-[#76726B]">未找到匹配的对话记录</p>
+            <p className="text-xs text-[#64748B]">未找到匹配的对话记录</p>
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="mt-2 text-xs font-medium text-[#1A1918] underline decoration-[rgba(26,25,24,0.28)] underline-offset-4 hover:decoration-[#1A1918]"
+                className="mt-2 text-xs font-medium text-[#0F172A] underline decoration-[rgba(15,23,42,0.28)] underline-offset-4 hover:decoration-[#0F172A]"
               >
                 清空搜索条件
               </button>
@@ -248,7 +248,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
           <div className="space-y-3 pb-3">
             {grouped.map((group) => (
               <section key={group.label}>
-                <div className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-[#76726B]">
+                <div className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-[#64748B]">
                   {group.label}
                 </div>
                 <div className="space-y-1">
@@ -266,7 +266,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                         className={`group relative rounded-xl transition-[background-color,box-shadow] duration-150 ${
                           isActive
                             ? "surface-card bg-[#FFFFFF]"
-                            : "hover:bg-[#EAE7DF]/75"
+                            : "hover:bg-[#E2E8F0]/75"
                         }`}
                       >
                         {/* Role-Aware Active Accent Indicator */}
@@ -291,7 +291,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                               onChange={(e) => setEditDraft(e.target.value)}
                               disabled={isBusy}
                               maxLength={60}
-                              className="h-8 w-full rounded-md border border-[rgba(26,25,24,0.2)] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#1A1918] outline-none focus:border-[var(--accent)]"
+                              className="h-8 w-full rounded-md border border-[rgba(15,23,42,0.2)] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#0F172A] outline-none focus:border-[var(--accent)]"
                               placeholder="输入对话标题"
                             />
                             <div className="mt-2 flex items-center justify-end gap-1.5">
@@ -299,7 +299,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => setEditingId(null)}
-                                className="inline-flex h-6 items-center rounded px-2 text-[11px] text-[#57544F] hover:bg-[#EAE7DF]"
+                                className="inline-flex h-6 items-center rounded px-2 text-[11px] text-[#475569] hover:bg-[#E2E8F0]"
                               >
                                 取消
                               </button>
@@ -325,10 +325,10 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                                 }}
                                 className="min-w-0 flex-1 text-left outline-none disabled:opacity-60"
                               >
-                                <div className="line-clamp-2 text-[13px] font-medium leading-[1.45] text-[#1A1918]">
+                                <div className="line-clamp-2 text-[13px] font-medium leading-[1.45] text-[#0F172A]">
                                   {cleanTitle}
                                 </div>
-                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#76726B] tabular-nums">
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#64748B] tabular-nums">
                                   <span>{formatRelativeTime(s.updated_at)}</span>
                                   <span aria-hidden="true">·</span>
                                   <span>{turns} 轮</span>
@@ -351,7 +351,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                                       e.stopPropagation();
                                       startRename(s);
                                     }}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#76726B] transition-colors duration-150 hover:bg-[#EAE7DF] hover:text-[#1A1918]"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#64748B] transition-colors duration-150 hover:bg-[#E2E8F0] hover:text-[#0F172A]"
                                     title="重命名对话"
                                     aria-label="重命名对话"
                                   >
@@ -365,7 +365,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                                       setEditingId(null);
                                       setConfirmDeleteId(s.id);
                                     }}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#76726B] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#64748B] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
                                     title="删除对话"
                                     aria-label="删除对话"
                                   >
@@ -384,7 +384,7 @@ export const SessionHistoryPanel: React.FC<Props> = ({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="rounded px-2 py-0.5 text-[#57544F] transition-colors duration-150 hover:bg-[#FFFFFF]"
+                                    className="rounded px-2 py-0.5 text-[#475569] transition-colors duration-150 hover:bg-[#FFFFFF]"
                                   >
                                     取消
                                   </button>
