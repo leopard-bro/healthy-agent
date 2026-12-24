@@ -75,7 +75,7 @@ flowchart LR
 
 1. **LangGraph `StateGraph` + Zero-Pickle 有界 LRU Checkpointer + 原生 `interrupt()` HITL**
    - 显式状态图编排 `pii_guard → intent_clarifier → clarify_hitl (interrupt) → plan_dag → stage1_parallel_tools → high_risk_confirm_hitl (interrupt) → stage2_dependent_tools → synthesize_llm → reflection_guardrail`。
-   - 自研兼容 PostgreSQL / SQLite 的 `SQLAlchemyCheckpointSaver`（**Zero-Pickle UTF-8 JSON v2 封包 + Write-Coalescing 合并写 + 按需懒加载与有界 LRU 内存缓存**），彻底消除 `pickle` 反序列化风险与全量预热 OOM 隐患；支持进程重启后通过 `POST /api/chat/resume`（`Command(resume=...)`）原地恢复图执行，会话删除同步清理 Redis 与 Checkpointer 全量内存并保留追加式 `execution_traces`。
+   - 自研面向 PostgreSQL 的 `SQLAlchemyCheckpointSaver`（**Zero-Pickle UTF-8 JSON v2 封包 + Write-Coalescing 合并写 + 按需懒加载与有界 LRU 内存缓存**），彻底消除 `pickle` 反序列化风险与全量预热 OOM 隐患；支持进程重启后通过 `POST /api/chat/resume`（`Command(resume=...)`）原地恢复图执行，会话删除同步清理 Redis 与 Checkpointer 全量内存并保留追加式 `execution_traces`。
 2. **独立进程 `FastMCP` 临床专科工具生态（官方 `mcp` SDK 跨进程 Stdio / Streamable HTTP）**
    - [mcp-server/clinical_mcp_server.py](./mcp-server/clinical_mcp_server.py) 作为独立进程/容器暴露 3 个零 PII 临床计算器：`bmi_cvd_risk_calculator`（10 年心血管风险）、`egfr_ckd_calculator`（CKD-EPI 2021 无种族修正 eGFR + 二甲双胍/ARB 阈值）、`dash_sodium_budget_planner`（高血压 DASH 限盐预算）。
    - 后端通过官方 `mcp.ClientSession` + `mcp.client.stdio.stdio_client` 完成真实跨进程发现与调用，并提供独立 `Dockerfile` 纳入 `docker-compose.yml` 五容器编排。
@@ -90,7 +90,7 @@ flowchart LR
    - **Redis 原子 Lua ZSET 分布式滑动窗口限流（429 + `Retry-After`，无 Redis 自动降级内存桶）**、持久化 `security_audit_logs` 安全审计表、`X-Request-ID` 链路关联与 OWASP 安全响应头（`nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy`）。
 6. **准生产静态加密、Alembic 迁移与双轨 `HttpOnly Cookie` 认证（P3）**
    - 应用层 **AES-256-GCM 透明字段加密**（`EncryptedString` / `EncryptedText`，`enc:v1:...` 认证密文）保护 `patients` 敏感列与 `chat_messages.content` 静态落盘，配套幂等回填脚本 [encrypt_legacy_pii.py](./backend/scripts/encrypt_legacy_pii.py)。
-   - 接入标准 **Alembic 数据库版本化迁移**（`0001_initial_schema` → `0002_storage_hardening`，原生 PostgreSQL DDL + SQLite 批量迁移双兼容，Docker 容器启动自动执行 `alembic upgrade head`）。
+   - 接入标准 **Alembic 数据库版本化迁移**（`0001_initial_schema` → `0002_storage_hardening`，**严格仅连接 PostgreSQL 16，已移除 SQLite 保底回退**，Docker 容器启动自动执行 `alembic upgrade head`）。
    - 升级为 **双轨认证**（浏览器端 `HttpOnly + SameSite=Lax` Cookie + `POST /api/auth/logout` 彻底消除 `localStorage` Token 暴露，CORS 收敛至白名单，同时保留 `Authorization: Bearer` 兼容 API 客户端与测试）。
 
 ---
@@ -135,7 +135,7 @@ flowchart LR
 
 ```text
 opencha-project/
-├── .github/workflows/ci.yml      # GitHub Actions CI（24 项 Pytest + Frontend Build + Docker Compose 校验）
+├── .github/workflows/ci.yml      # GitHub Actions CI（PostgreSQL 16 服务容器 + 25 项 Pytest + Frontend Build + Docker Compose 校验）
 ├── docker-compose.yml            # PostgreSQL 16 + Redis 7 + FastMCP + FastAPI + Nginx 五容器编排
 ├── LICENSE                       # MIT License
 ├── start_dev.ps1                 # Windows 本地一键启动脚本
@@ -156,7 +156,7 @@ opencha-project/
 │       ├── orchestrator/         # C07~C10 LangGraph StateGraph、Zero-Pickle LRU Checkpointer、Span 采集、AsyncOpenAI 适配器
 │       ├── tools/                # C11~C12 微内核注册表、并发沙箱、官方 MCP Stdio/HTTP 客户端适配层
 │       ├── memory/               # C13 Redis/TTL 缓存、零 PII 会话记忆、ChromaDB(SHA-256增量)+BM25+RRF 混合 RAG
-│       ├── models/               # C14 PostgreSQL/SQLite(NullPool) 引擎与 12 张 ORM 实体表（含安全审计表）
+│       ├── models/               # C14 严格 PostgreSQL 16 连接池引擎与 12 张 ORM 实体表（含安全审计表）
 │       └── seed/                 # 50 篇权威中文临床指南、3 名慢病模拟患者与 3 角色 RBAC 账号
 ├── mcp-server/
 │   ├── clinical_mcp_server.py    # 独立进程 FastMCP 临床计算服务（支持 stdio 与 streamable-http）
@@ -171,7 +171,7 @@ opencha-project/
 │   ├── locustfile.py             # Locust 标准临床工作台混合流量压测脚本
 │   └── run_load_benchmark.py     # 零依赖 10/30/50 并发 + DAG 消融自动化压测脚本
 └── tests/
-    └── test_opencha_architecture.py  # 24 项全链路自动化测试（P0+P1+P2+P3 全覆盖）
+    └── test_opencha_architecture.py  # 25 项全链路自动化测试（PostgreSQL 16 真库，P0+P1+P2+P3 全覆盖）
 ```
 
 ---
@@ -212,8 +212,7 @@ python scripts/encrypt_legacy_pii.py             # 原地 AES-256-GCM 加密回�
 
 ### 运行全量测试、评测与压测
 ```powershell
-# 运行 24 项全链路测试（AES-GCM 静态加密 / Zero-Pickle LRU Checkpointer / Alembic / 持久化审计 / HttpOnly Cookie / FastMCP / 两层 PII / 限流）
-$env:OPENCHA_LLM_MODE='offline'; $env:OPENCHA_EMBEDDING_MODE='deterministic'; $env:OPENCHA_CHROMA_EPHEMERAL='true'
+# 运行 25 项全链路测试（自动在隔离 PostgreSQL 测试库 opencha_test 上运行：AES-GCM 静态加密 / Zero-Pickle LRU / Alembic / 持久化审计 / HttpOnly Cookie / 拒绝 SQLite / FastMCP / 两层 PII / 限流）
 pytest tests -v
 
 # 运行 70 条黄金评测集与 RAG 消融

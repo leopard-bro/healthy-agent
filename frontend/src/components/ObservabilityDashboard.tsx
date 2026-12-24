@@ -172,8 +172,7 @@ export const ObservabilityDashboard: React.FC<Props> = ({
               <div>
                 <span className="text-[#64748B]">存储 / 缓存：</span>
                 <span className="font-mono text-[#0F172A]">
-                  {healthInfo.middleware.database === "postgresql" ? "PostgreSQL" : "SQLite"} /{" "}
-                  {healthInfo.middleware.cache === "redis" ? "Redis" : "内存 TTL"}
+                  PostgreSQL / {healthInfo.middleware.cache === "redis" ? "Redis" : "内存 TTL"}
                 </span>
               </div>
             </div>

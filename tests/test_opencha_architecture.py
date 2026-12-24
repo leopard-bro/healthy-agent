@@ -891,48 +891,75 @@ def test_p3_rag_content_hash_incremental_resync(client: TestClient):
         db.close()
 
 
-def test_p3_alembic_upgrade_head_on_clean_db(tmp_path):
-    """Verify Alembic migrations 0001 -> 0002 run cleanly from scratch on an empty SQLite database."""
+def test_p3_alembic_upgrade_head_on_clean_db():
+    """Verify Alembic migrations 0001 -> 0002 run cleanly from scratch on an empty PostgreSQL database."""
+    import os
     import subprocess
     import sys
     from pathlib import Path
-    from sqlalchemy import create_engine, inspect
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.engine import make_url
 
     backend_dir = Path(__file__).resolve().parent.parent / "backend"
-    temp_db = tmp_path / "alembic_clean.db"
-    db_url = f"sqlite:///{temp_db.as_posix()}"
+    base_url = make_url(os.environ["OPENCHA_DATABASE_URL"])
+    alembic_db_name = "opencha_alembic_test"
+    alembic_url = base_url.set(database=alembic_db_name).render_as_string(hide_password=False)
+    admin_url = base_url.set(database="postgres")
 
-    proc = subprocess.run(
-        [sys.executable, "-m", "alembic", "-x", f"db_url={db_url}", "upgrade", "head"],
-        cwd=str(backend_dir),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, f"Alembic upgrade failed:\nSTDOUT:{proc.stdout}\nSTDERR:{proc.stderr}"
+    admin_eng = create_engine(admin_url, isolation_level="AUTOCOMMIT", future=True)
+    with admin_eng.connect() as conn:
+        conn.execute(text(f'DROP DATABASE IF EXISTS "{alembic_db_name}" WITH (FORCE)'))
+        conn.execute(text(f'CREATE DATABASE "{alembic_db_name}"'))
 
-    eng = create_engine(db_url)
-    insp = inspect(eng)
-    tables = set(insp.get_table_names())
-    assert {
-        "users",
-        "patients",
-        "vital_records",
-        "medications",
-        "clinical_guidelines",
-        "chat_sessions",
-        "chat_messages",
-        "execution_traces",
-        "health_reports",
-        "tool_configs",
-        "langgraph_checkpoints",
-        "security_audit_logs",
-        "alembic_version",
-    }.issubset(tables)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "alembic", "-x", f"db_url={alembic_url}", "upgrade", "head"],
+            cwd=str(backend_dir),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"Alembic upgrade failed:\nSTDOUT:{proc.stdout}\nSTDERR:{proc.stderr}"
 
-    ckpt_cols = {c["name"] for c in insp.get_columns("langgraph_checkpoints")}
-    assert {"serializer_version", "payload_size_bytes"}.issubset(ckpt_cols)
-    eng.dispose()
+        eng = create_engine(alembic_url)
+        try:
+            insp = inspect(eng)
+            tables = set(insp.get_table_names())
+            assert {
+                "users",
+                "patients",
+                "vital_records",
+                "medications",
+                "clinical_guidelines",
+                "chat_sessions",
+                "chat_messages",
+                "execution_traces",
+                "health_reports",
+                "tool_configs",
+                "langgraph_checkpoints",
+                "security_audit_logs",
+                "alembic_version",
+            }.issubset(tables)
+
+            ckpt_cols = {c["name"] for c in insp.get_columns("langgraph_checkpoints")}
+            assert {"serializer_version", "payload_size_bytes"}.issubset(ckpt_cols)
+        finally:
+            eng.dispose()
+    finally:
+        with admin_eng.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{alembic_db_name}" WITH (FORCE)'))
+        admin_eng.dispose()
+
+
+def test_p3_postgres_only_rejects_sqlite_url():
+    """Verify strict PostgreSQL-only policy rejects SQLite URLs with no fallback."""
+    from app.models.database import active_db_backend, validate_postgres_url
+
+    assert active_db_backend == "postgresql"
+    with pytest.raises(ValueError):
+        validate_postgres_url("sqlite:///./opencha.db")
+    with pytest.raises(ValueError):
+        validate_postgres_url("mysql+pymysql://root:pass@127.0.0.1/db")
 
 
 def test_p3_httponly_cookie_auth_and_logout():

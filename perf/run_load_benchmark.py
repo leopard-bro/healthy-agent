@@ -297,18 +297,12 @@ def write_markdown_report(report: dict[str, Any], out_path: Path) -> None:
 
 async def run_all(args: argparse.Namespace) -> None:
     proc: subprocess.Popen[str] | None = None
-    temp_db_file: Path | None = None
     base_url = args.base_url.rstrip("/")
 
     try:
         if args.spawn_server:
-            temp_db_file = Path(tempfile.gettempdir()) / f"opencha_load_bench_{os.getpid()}.db"
-            if temp_db_file.exists():
-                temp_db_file.unlink()
             env = os.environ.copy()
             env["OPENCHA_LLM_MODE"] = "offline"
-            env["OPENCHA_DEV_FALLBACK"] = "true"
-            env["OPENCHA_DATABASE_URL"] = f"sqlite:///{temp_db_file.as_posix()}"
             env["OPENCHA_EMBEDDING_MODE"] = "deterministic"
             env["OPENCHA_CHROMA_EPHEMERAL"] = "true"
             env["OPENCHA_RATE_LIMIT_ENABLED"] = "false"
@@ -417,11 +411,6 @@ async def run_all(args: argparse.Namespace) -> None:
                 proc.wait(timeout=5)
             except Exception:
                 proc.kill()
-        if temp_db_file is not None and temp_db_file.exists():
-            try:
-                temp_db_file.unlink()
-            except Exception:
-                pass
 
 
 def main() -> None:

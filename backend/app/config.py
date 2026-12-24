@@ -27,16 +27,15 @@ class Settings:
     app_name: str = "openCHA-CN 对话式健康智能体系统"
     app_version: str = "2.0.0"
 
-    # Multi-middleware production defaults + dev auto-fallback flag
+    # PostgreSQL-only primary relational store (no SQLite fallback)
     database_url: str = os.getenv(
         "OPENCHA_DATABASE_URL",
-        "postgresql+psycopg2://opencha:opencha@127.0.0.1:5432/opencha",
+        "postgresql+psycopg2://opencha:opencha_secure_2026@127.0.0.1:5432/opencha",
     )
-    fallback_sqlite_url: str = f"sqlite:///{(_BACKEND_ROOT / 'opencha.db').as_posix()}"
     redis_url: str = os.getenv("OPENCHA_REDIS_URL", "redis://127.0.0.1:6379/0")
     chroma_dir: str = os.getenv("OPENCHA_CHROMA_DIR", str(_BACKEND_ROOT / "chroma_data"))
     chroma_ephemeral: bool = os.getenv("OPENCHA_CHROMA_EPHEMERAL", "false").lower() == "true"
-    dev_fallback: bool = os.getenv("OPENCHA_DEV_FALLBACK", "true").lower() == "true"
+    dev_fallback: bool = os.getenv("OPENCHA_DEV_FALLBACK", "false").lower() == "true"
 
     jwt_secret: str = os.getenv("OPENCHA_JWT_SECRET", "opencha-cn-cug-sda-2026-secret-key-at-least-32b")
     jwt_algorithm: str = "HS256"

@@ -318,17 +318,36 @@ async def main():
     parser.add_argument("--deterministic-emb", action="store_true", help="Force 256d deterministic embedding")
     args = parser.parse_args()
 
-    # Use isolated eval DB so dev DB is untouched
-    eval_db = ROOT / "eval" / "eval_temp.db"
-    if eval_db.exists():
-        eval_db.unlink()
-    os.environ["OPENCHA_DATABASE_URL"] = f"sqlite:///{eval_db.as_posix()}"
+    # Use isolated PostgreSQL eval DB so primary dev DB is untouched
     os.environ["OPENCHA_CHROMA_EPHEMERAL"] = "true"
-    os.environ["OPENCHA_DEV_FALLBACK"] = "true"
     if args.offline_llm:
         os.environ["OPENCHA_LLM_MODE"] = "offline"
     if args.deterministic_emb:
         os.environ["OPENCHA_EMBEDDING_MODE"] = "deterministic"
+
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+
+    base_db_url = os.getenv("OPENCHA_DATABASE_URL", "").strip()
+    if not base_db_url:
+        env_file = ROOT / "backend" / ".env"
+        if env_file.exists():
+            for raw in env_file.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    if k.strip() == "OPENCHA_DATABASE_URL":
+                        base_db_url = v.strip()
+                        break
+    base_db_url = base_db_url or "postgresql+psycopg2://opencha:opencha_secure_2026@127.0.0.1:5432/opencha"
+
+    eval_url = make_url(base_db_url).set(database="opencha_eval")
+    admin_eng = create_engine(eval_url.set(database="postgres"), isolation_level="AUTOCOMMIT", future=True)
+    with admin_eng.connect() as conn:
+        conn.execute(text('DROP DATABASE IF EXISTS "opencha_eval" WITH (FORCE)'))
+        conn.execute(text('CREATE DATABASE "opencha_eval"'))
+    admin_eng.dispose()
+    os.environ["OPENCHA_DATABASE_URL"] = eval_url.render_as_string(hide_password=False)
 
     from app.config import settings
     from app.gateway.pii_sanitizer import pii_sanitizer
